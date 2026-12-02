@@ -269,6 +269,12 @@ struct DetailView: View {
                     stat("Heading", aircraft.track.map { "\(Int($0))°" })
                 }
                 if let t = trip { Text(t).font(.callout).foregroundStyle(.secondary) }
+                if let url = flightradarURL {
+                    Link(destination: url) {
+                        Label("Open in Flightradar24", systemImage: "arrow.up.right.square")
+                            .font(.callout.weight(.medium))
+                    }
+                }
                 if let o = details?.info?.registeredOwner {
                     Text("Operated by \(o)" + (details?.info?.registeredOwnerCountryName.map { " (\($0))" } ?? ""))
                         .font(.callout).foregroundStyle(.tertiary)
@@ -306,6 +312,17 @@ struct DetailView: View {
             .background(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
         }
         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    /// Live flight page by callsign; the aircraft page by registration when there is no callsign.
+    private var flightradarURL: URL? {
+        if !aircraft.callsign.isEmpty {
+            return URL(string: "https://www.flightradar24.com/\(aircraft.callsign.lowercased())")
+        }
+        if let r = aircraft.registration {
+            return URL(string: "https://www.flightradar24.com/data/aircraft/\(r.lowercased())")
+        }
+        return nil
     }
 
     /// Distance left and a rough ETA from ground speed.
