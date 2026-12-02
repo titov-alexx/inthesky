@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Generate the Xcode project, injecting settings from the committed .env file.
+# Generate the Xcode project, injecting settings from the git-ignored .env file.
 # (Editing the built app afterwards would invalidate its code signature, so this happens up front.)
 set -euo pipefail
 cd "$(dirname "$0")/.."
