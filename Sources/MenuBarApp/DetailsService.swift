@@ -97,7 +97,7 @@ actor DetailsService {
     private static let contact: String = {
         let v = (Bundle.main.object(forInfoDictionaryKey: "PlanespottersContact") as? String)?
             .trimmingCharacters(in: .whitespaces)
-        guard let v, !v.isEmpty, !v.contains("$(") else { return fallbackContact }
+        guard let v, !v.isEmpty, !v.contains("$("), !v.contains("${") else { return fallbackContact }
         return v
     }()
 

@@ -2,8 +2,3 @@
 // Spaces are fine: they show in the menu, the .app name and permission prompts. The .dmg and User-Agent use the name without spaces.
 APP_NAME = In The Sky
 BUNDLE_ID = io.github.titov-alexx.inthesky
-
-// Contact sent to Planespotters in the User-Agent (they require one). Empty = use the built-in project URL.
-// Put your own value in Resources/Local.xcconfig (git-ignored), not here.
-APP_CONTACT =
-#include? "Local.xcconfig"

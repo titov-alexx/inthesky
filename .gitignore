@@ -6,3 +6,4 @@ build/
 Resources/Local.xcconfig
 Resources/Info.plist
 dist/
+HANDOFF.md

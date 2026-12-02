@@ -29,7 +29,7 @@ targets:
         LSApplicationCategoryType: public.app-category.travel
         NSLocationUsageDescription: $(APP_NAME) uses your location to show aircraft above you.
         NSLocationWhenInUseUsageDescription: $(APP_NAME) uses your location to show aircraft above you.
-        PlanespottersContact: $(APP_CONTACT)
+        PlanespottersContact: ${APP_CONTACT}      # from .env via scripts/generate.sh
     settings:
       base:
         PRODUCT_NAME: $(APP_NAME)

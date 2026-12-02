@@ -33,7 +33,7 @@ if [[ $UNSIGNED -eq 0 ]]; then
 fi
 
 echo "==> Generating project"
-xcodegen generate -q
+scripts/generate.sh
 
 echo "==> Building universal Release ($VERSION)"
 rm -rf "$BUILD_DIR"
@@ -45,7 +45,8 @@ else
   xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
     -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
     CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM_ID" \
-    OTHER_CODE_SIGN_FLAGS="--timestamp" ENABLE_HARDENED_RUNTIME=YES build | tail -3
+    OTHER_CODE_SIGN_FLAGS="--timestamp" ENABLE_HARDENED_RUNTIME=YES \
+    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build | tail -3   # no get-task-allow: notarization rejects it
 fi
 
 echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
