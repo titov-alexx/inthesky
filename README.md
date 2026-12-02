@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="140" alt="In The Sky app icon">
+<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="128" alt="In The Sky app icon">
 
 # In The Sky
 
@@ -10,42 +10,56 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/titov-alexx/inthesky)](https://github.com/titov-alexx/inthesky/releases)
 
-<img src="assets/aircraft.png" width="420" alt="Aircraft tab showing flights above you">
+<a href="https://github.com/titov-alexx/inthesky/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-2b3137?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
+
+<br><br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.jpg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.jpg">
+  <img src="assets/hero-light.jpg" alt="In The Sky: the list of flights above you, a flight's details and the Space tab">
+</picture>
 
 </div>
-
----
 
 ## Features
 
-### ✈️ Aircraft
+**Aircraft**
 
-- **Live traffic** above you from [adsb.fi](https://adsb.fi) (with [adsb.lol](https://adsb.lol) as a fallback), refreshed every 8 s while the popover is open.
-- **Where to look**: distance, bearing and elevation angle, e.g. *"look NE, 34° up"*.
-- **Flight details**: route, airline, aircraft type, operator, progress and a rough ETA (straight-line distance and ground speed, so approximate). Click a row to expand it.
-- **Photos** of the actual airframe from Planespotters, with fallbacks.
-- **Follow a flight**: pin it and its callsign and ETA live in your menu bar, updating even when the popover is closed.
+- Live traffic above you, refreshed every few seconds while the popover is open.
+- Click a flight for its route, airline, photo, speed, altitude and a rough ETA.
+- Distance and direction in plain words: "18 km · North", "West, low in the sky".
+- Follow a flight: pin it and its route and ETA stay in your menu bar, even with the popover closed.
+- Choose how far to look, from 25 to 200 km.
 
-<div align="center">
-<img src="assets/aircraft-detail.png" width="380" alt="Expanded aircraft card with photo and route">
-</div>
+**Space**
 
-### 🛰️ Space
+- The ISS, Tiangong and Hubble: where they are right now, and when you can see them next.
+- Pass predictions for the next 7 days, with a reminder 5 minutes before.
+- Starlink trains after fresh launches.
 
-- **ISS, Tiangong and Hubble**: live position plus visible passes for the next 7 days.
-- **Starlink trains**: fresh launches that are still bunched up, with 3-day pass predictions.
-- **Pass reminders**: tap the bell on a pass and get a notification 5 minutes before.
-- A pass counts as *visible* when the satellite is at least 10° up, sunlit, and the sun is more than 6° below your horizon.
+**Private by design.** No account, no API keys, no analytics.
 
-<div align="center">
-<img src="assets/space.png" width="380" alt="Space tab with ISS passes">
-</div>
+<details>
+<summary><b>How it works</b></summary>
 
-### 🔒 Privacy
+<br>
 
-No account, no API keys, no analytics. Your location comes from macOS (or a city you pick). It goes to the aircraft APIs below to look up traffic near you, and to Apple's geocoder to show your city's name.
+- **Traffic** comes from open ADS-B data. Routes and aircraft details are looked up by callsign, and photos come from Planespotters.
+- **Routes can be wrong or missing.** The route database is free and matches by callsign, so a few flights, notably letter-suffix callsigns from some low-cost airlines, show another flight's route or none.
+- **ETA** is the straight-line distance to the destination at the current ground speed, so it is approximate.
+- **A pass counts as visible** when the satellite is at least 10° up, sunlit, and the sun is more than 6° below your horizon.
+- **Your location** comes from macOS (or a city you pick). It goes to the aircraft APIs to look up traffic near you, and to Apple's geocoder to show your city's name.
 
----
+| What | Source |
+| --- | --- |
+| Live aircraft | [adsb.fi](https://adsb.fi) open data, fallback [adsb.lol](https://adsb.lol) |
+| Routes and aircraft types | [adsbdb.com](https://www.adsbdb.com) |
+| Aircraft photos | [Planespotters.net](https://www.planespotters.net) (fallback: adsbdb / airport-data.com) |
+| Satellite orbits (TLEs) | [CelesTrak](https://celestrak.org) |
+| Orbit propagation | [SatelliteKit](https://github.com/gavineadie/SatelliteKit) (SGP4) |
+
+</details>
 
 ## Install
 
@@ -54,8 +68,6 @@ Needs macOS 13 or newer (Apple silicon or Intel).
 1. Download the latest `InTheSky-<version>.dmg` from the [Releases page](https://github.com/titov-alexx/inthesky/releases).
 2. Drag **In The Sky** to Applications and launch it.
 3. Allow location access when macOS asks, or pick a city by clicking the location label in the popover header.
-
----
 
 ## Build from source
 
@@ -110,23 +122,14 @@ You can also open `MenuBarApp.xcodeproj` and press Run. Use `scripts/generate.sh
 
 The data APIs are free and volunteer-run, so please keep the polling intervals as they are.
 
----
-
-## Data sources
-
-| What | Source |
-| --- | --- |
-| Live aircraft | [adsb.fi](https://adsb.fi) open data, fallback [adsb.lol](https://adsb.lol) |
-| Routes and aircraft types | [adsbdb.com](https://www.adsbdb.com) |
-| Aircraft photos | [Planespotters.net](https://www.planespotters.net) (fallback: adsbdb / airport-data.com) |
-| Satellite orbits (TLEs) | [CelesTrak](https://celestrak.org) |
-| Orbit propagation | [SatelliteKit](https://github.com/gavineadie/SatelliteKit) (SGP4) |
-
 ## License
 
 [MIT](LICENSE) © Oleksii Titov. The data providers above have their own terms of use, for example adsb.fi data is for personal, non-commercial use only. Inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269).
 
-## Release
+<details>
+<summary><b>Release (maintainers)</b></summary>
+
+<br>
 
 You need a **Developer ID Application** certificate and notarytool credentials stored in your keychain:
 
@@ -147,3 +150,5 @@ scripts/release.sh --unsigned
 ```
 
 Bump `MARKETING_VERSION` in `project.yml` first, then attach `dist/InTheSky-<version>.dmg` to a GitHub Release. Never commit binaries.
+
+</details>
