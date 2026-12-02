@@ -383,6 +383,11 @@ struct SpaceView: View {
                         Divider()
                     }
                 }
+                if model.starlinkChecked && model.trains.isEmpty && !model.loading {
+                    Label("No Starlink train in the sky right now. Satellites stay in a tight line only for a few days after a launch, then spread out.",
+                          systemImage: "sparkles")
+                        .font(.subheadline).foregroundStyle(.secondary).padding(10)
+                }
             }
         }
         .frame(maxWidth: .infinity)
