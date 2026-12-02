@@ -1,23 +1,22 @@
-<div align="center">
+<p align="center">
+  <img src="assets/icon.png" width="160" alt="In The Sky app icon">
+</p>
 
-<h1>
-  <img src="assets/icon.png" width="72" align="center" alt="In The Sky app icon">
-  In The Sky
-</h1>
+<p align="center">
+  <a href="https://github.com/titov-alexx/inthesky/releases"><img src="https://img.shields.io/github/v/release/titov-alexx/inthesky" alt="Release"></a>
+  <a href="#install"><img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="Platform: macOS 13+"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <a href="https://github.com/titov-alexx/inthesky/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-2b3137?style=flat&logo=apple&logoColor=white" alt="Download for macOS"></a>
+</p>
 
-**See what's flying over your head, right from the macOS menu bar.**
+# In The Sky
 
-<a href="https://github.com/titov-alexx/inthesky/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-2b3137?style=flat&logo=apple&logoColor=white" alt="Download for macOS"></a>
-<a href="#install"><img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="Platform: macOS 13+"></a>
-<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
-<a href="https://github.com/titov-alexx/inthesky/releases"><img src="https://img.shields.io/github/v/release/titov-alexx/inthesky" alt="Release"></a>
+Live flights and satellites above you, in your macOS menu bar.
 
 <!-- The link opens the full-size image. -->
 <a href="https://raw.githubusercontent.com/titov-alexx/inthesky/main/assets/hero-dark.jpg">
   <img src="assets/hero-dark.jpg" alt="In The Sky: the list of flights above you, a flight's details and the Space tab">
 </a>
-
-</div>
 
 ## Features
 
