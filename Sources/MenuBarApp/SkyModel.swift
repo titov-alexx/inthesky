@@ -18,16 +18,29 @@ final class SkyModel: ObservableObject {
     private var task: Task<Void, Never>?
     private var locationProvider: (() -> (Double, Double)?)?
 
-    /// Poll while the popover is visible.
+    private var active = false    // popover open: poll often. Closed: poll slowly, only to know whether anything is around.
+
+    /// Start polling for the whole life of the app.
     func start(location: @escaping () -> (Double, Double)?) {
         guard task == nil else { return }
         locationProvider = location
         task = Task {
             while !Task.isCancelled {
-                if let loc = location() { await refresh(loc) }
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                if let loc = location() {
+                    await refresh(loc)
+                    try? await Task.sleep(nanoseconds: (active ? 8 : 60) * 1_000_000_000)
+                } else {
+                    try? await Task.sleep(nanoseconds: 2_000_000_000)      // waiting for a location
+                }
             }
         }
+    }
+
+    /// The popover opened or closed: switch between fast and slow polling.
+    func setActive(_ on: Bool) {
+        guard on != active else { return }
+        active = on
+        if on, task != nil, let p = locationProvider { stop(); start(location: p) }   // refresh right away
     }
 
     /// Location changed: drop results for the old place.

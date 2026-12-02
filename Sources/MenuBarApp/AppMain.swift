@@ -2,20 +2,28 @@ import SwiftUI
 
 @main
 struct AppMain: App {
-    @StateObject private var location = LocationService()
-    @StateObject private var sky = SkyModel()
+    @StateObject private var location: LocationService
+    @StateObject private var sky: SkyModel
     @StateObject private var follow = FollowModel()
     @StateObject private var satellites = SatelliteModel()
     @StateObject private var reminders = ReminderService()
 
-    init() { NSApplication.shared.setActivationPolicy(.accessory) }
+    init() {
+        NSApplication.shared.setActivationPolicy(.accessory)
+        // Start polling at launch: the menu bar label never gets an onAppear, and the dot needs the data.
+        let loc = LocationService(), sky = SkyModel()
+        _location = StateObject(wrappedValue: loc)
+        _sky = StateObject(wrappedValue: sky)
+        sky.start { loc.hasLocation ? (loc.coordinate.latitude, loc.coordinate.longitude) : nil }
+    }
 
     var body: some Scene {
         MenuBarExtra {
             ContentView(sky: sky, location: location, follow: follow, satellites: satellites, reminders: reminders)
         } label: {
             HStack(spacing: 0) {
-                Image(systemName: follow.hex != nil ? (follow.aircraft?.phase ?? .cruising).symbol : "airplane")
+                Image(nsImage: MenuIcon.image(symbol: follow.hex != nil ? (follow.aircraft?.phase ?? .cruising).symbol : "airplane",
+                                              dot: follow.hex == nil && !sky.sightings.isEmpty))
                 if let t = follow.labelText { Text("\u{2002}" + t) }   // en space: the menu bar ignores HStack spacing
             }
         }
@@ -209,8 +217,11 @@ struct ContentView: View {
         .frame(width: 470)
         .clipped()
         .background(Color.black.opacity(0.15))    // a touch darker than the system material
-        .onAppear { sky.start { location.hasLocation ? (location.coordinate.latitude, location.coordinate.longitude) : nil } }
-        .onDisappear { sky.stop(); showAll = false }
+        .onAppear {
+            sky.start { location.hasLocation ? (location.coordinate.latitude, location.coordinate.longitude) : nil }
+            sky.setActive(true)
+        }
+        .onDisappear { sky.setActive(false); showAll = false }
         .onChange(of: location.revision) { _ in sky.reset() }
         .onChange(of: location.hasLocation) { has in if has { changingLocation = false } }
     }
@@ -695,5 +706,26 @@ struct PinButton: View {
         }
         .pointerCursor()
         .onHover { hovering = $0 }
+    }
+}
+
+/// The menu bar draws a label as one template image, so the plane and the "flights around" dot are composed into one.
+enum MenuIcon {
+    static func image(symbol: String, dot: Bool) -> NSImage {
+        let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
+        let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(config)
+            ?? NSImage(size: NSSize(width: 16, height: 16))
+        let d: CGFloat = 5, gap: CGFloat = 3
+        let extra = dot ? d + gap : 0
+        let img = NSImage(size: NSSize(width: glyph.size.width + extra, height: glyph.size.height), flipped: false) { rect in
+            if dot {
+                NSColor.black.setFill()
+                NSBezierPath(ovalIn: NSRect(x: 0, y: (rect.height - d) / 2, width: d, height: d)).fill()
+            }
+            glyph.draw(in: NSRect(x: extra, y: 0, width: glyph.size.width, height: glyph.size.height))
+            return true
+        }
+        img.isTemplate = true
+        return img
     }
 }

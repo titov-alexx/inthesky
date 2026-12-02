@@ -22,7 +22,7 @@ Live flights and satellites above you, in your macOS menu bar.
 
 **Aircraft**
 
-- Live traffic above you, refreshed every few seconds while the popover is open. A followed flight keeps updating in the menu bar.
+- Live traffic above you, refreshed every few seconds while the popover is open. A small dot next to the menu bar plane tells you when at least one flight is in your scan radius, checked once a minute in the background. A followed flight keeps updating in the menu bar.
 - Click a flight for its route, airline, photo, speed, altitude and a rough ETA.
 - Distance and direction in plain words: "18 km · North", "West, low in the sky".
 - Follow a flight: pin it and its route and ETA stay in your menu bar, even with the popover closed.
