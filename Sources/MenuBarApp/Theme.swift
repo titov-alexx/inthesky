@@ -99,3 +99,31 @@ struct TabPicker: View {
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
     }
 }
+
+/// Pointing-hand cursor while the mouse is over the view. Pushes and pops are kept balanced,
+/// and the cursor is re-applied when `refresh` changes (a card resizing under a still mouse).
+private struct PointerCursor: ViewModifier {
+    let enabled: Bool
+    let refresh: Bool
+    @State private var pushed = false
+
+    func body(content: Content) -> some View {
+        content
+            .onHover { inside in
+                guard enabled else { return }
+                if inside && !pushed { NSCursor.pointingHand.push(); pushed = true }
+                else if !inside && pushed { NSCursor.pop(); pushed = false }
+            }
+            .onChange(of: refresh) { _ in
+                guard pushed else { return }
+                DispatchQueue.main.async { NSCursor.pointingHand.set() }
+            }
+            .onDisappear { if pushed { NSCursor.pop(); pushed = false } }
+    }
+}
+
+extension View {
+    func pointerCursor(_ enabled: Bool = true, refresh: Bool = false) -> some View {
+        modifier(PointerCursor(enabled: enabled, refresh: refresh))
+    }
+}

@@ -22,11 +22,27 @@ struct FittingScroll<Content: View>: View {
         ScrollView {
             content()
                 .frame(maxWidth: .infinity)
+                .background(ThinScroller())
                 .background(GeometryReader { g in
                     Color.clear.preference(key: ContentHeightKey.self, value: g.size.height)
                 })
         }
         .frame(height: min(max(height, 1), maxHeight))
         .onPreferenceChange(ContentHeightKey.self) { height = $0 }
+    }
+}
+
+/// SwiftUI cannot size the scroll bar, so shrink the enclosing NSScrollView's scroller.
+/// Placed inside the scrolled content so `enclosingScrollView` finds the right one.
+private struct ThinScroller: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { NSView() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        DispatchQueue.main.async {
+            guard let sv = view.enclosingScrollView else { return }
+            sv.scrollerStyle = .overlay
+            sv.verticalScroller?.controlSize = .mini
+            sv.horizontalScroller?.controlSize = .mini
+        }
     }
 }

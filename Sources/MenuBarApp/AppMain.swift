@@ -224,10 +224,8 @@ struct Row: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .card(highlight: isFollowed, hovering: hovering || expanded)
-        .onHover { inside in
-            hovering = inside
-            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .pointerCursor(refresh: expanded)
+        .onHover { hovering = $0 }
         .onTapGesture { onToggle() }
         // Route + model for every row, loaded as it appears. Unstructured so closing the
         // popover mid-request does not cache a cancelled lookup as a miss.
@@ -357,10 +355,8 @@ struct FollowStrip: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .card(highlight: true, hovering: hovering)
-        .onHover { inside in
-            hovering = inside
-            if follow.aircraft != nil { if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
-        }
+        .pointerCursor(follow.aircraft != nil, refresh: expanded)
+        .onHover { hovering = $0 }
         .onTapGesture {
             if follow.aircraft != nil { withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() } }
         }
@@ -469,11 +465,8 @@ struct SatRow: View {
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
         .card(hovering: hovering || expanded)
-        .onHover { inside in
-            guard target.wiki != nil else { return }
-            hovering = inside
-            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .pointerCursor(target.wiki != nil, refresh: expanded)
+        .onHover { inside in if target.wiki != nil { hovering = inside } }
         .onTapGesture {
             guard target.wiki != nil else { return }
             withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { expanded.toggle() }
