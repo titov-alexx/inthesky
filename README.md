@@ -1,7 +1,7 @@
 <div align="center">
 
 <h1>
-  <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="72" align="center" alt="In The Sky app icon">
+  <img src="assets/icon.png" width="72" align="center" alt="In The Sky app icon">
   In The Sky
 </h1>
 
