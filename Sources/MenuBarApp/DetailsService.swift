@@ -117,7 +117,7 @@ actor DetailsService {
         guard let url = URL(string: "https://api.planespotters.net/pub/photos/hex/\(hex)") else { return nil }
         var req = URLRequest(url: url)
         // Same shape as Planespotters' own example: "Name/1.0 (+https://example.com/contact)".
-        req.setValue("OverflyMac/0.1 (+\(contact))", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppInfo.userAgent("+\(contact)"), forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 10
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
@@ -146,7 +146,7 @@ actor DetailsService {
     private func fetch<T: Decodable>(_ path: String, _ type: T.Type) async -> T? {
         guard let url = URL(string: "https://api.adsbdb.com/v0/\(path)") else { return nil }
         var req = URLRequest(url: url)
-        req.setValue("OverflyMac/0.1 (personal hobby project)", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppInfo.userAgent("personal hobby project"), forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 10
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }

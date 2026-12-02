@@ -110,7 +110,7 @@ final class SatelliteModel: ObservableObject {
     private func fetchTLE(_ id: Int) async -> String? {
         guard let url = URL(string: "https://celestrak.org/NORAD/elements/gp.php?CATNR=\(id)&FORMAT=TLE") else { return nil }
         var req = URLRequest(url: url)
-        req.setValue("OverflyMac/0.1 (personal hobby project)", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppInfo.userAgent("personal hobby project"), forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 15
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
               (resp as? HTTPURLResponse)?.statusCode == 200,
@@ -126,7 +126,7 @@ final class SatelliteModel: ObservableObject {
            let mod = attrs[.modificationDate] as? Date, Date().timeIntervalSince(mod) < 6 * 3600,
            let cached = try? String(contentsOf: file, encoding: .utf8) { return cached }
         var req = URLRequest(url: URL(string: "https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle")!)
-        req.setValue("OverflyMac/0.1 (personal hobby project)", forHTTPHeaderField: "User-Agent")
+        req.setValue(AppInfo.userAgent("personal hobby project"), forHTTPHeaderField: "User-Agent")
         req.timeoutInterval = 60
         if let (data, resp) = try? await URLSession.shared.data(for: req),
            (resp as? HTTPURLResponse)?.statusCode == 200,

@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Build a universal (arm64 + x86_64) app, sign with Developer ID, notarize, staple, and
+# package as a .dmg in dist/.
+#
+#   TEAM_ID=ABCDE12345 scripts/release.sh            signed + notarized release
+#   scripts/release.sh --unsigned                    universal build + unsigned dmg (for testing)
+#
+# One-time setup (see README "Releasing"):
+#   1. A "Developer ID Application" certificate in your login keychain.
+#   2. xcrun notarytool store-credentials "inthesky-notary" --apple-id <id> --team-id <TEAM_ID>
+#      (it asks for an app-specific password; nothing is stored in this repo)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+UNSIGNED=0
+[[ "${1:-}" == "--unsigned" ]] && UNSIGNED=1
+
+APP_NAME="$(sed -n 's/^APP_NAME *= *//p' Resources/Base.xcconfig | head -1 | xargs)"   # single source: Resources/Base.xcconfig
+SCHEME="MenuBarApp"
+NOTARY_PROFILE="${NOTARY_PROFILE:-inthesky-notary}"
+VERSION="$(grep -E '^\s*MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
+BUILD_DIR="build/release"
+DIST="dist"
+APP="$BUILD_DIR/Build/Products/Release/$APP_NAME.app"
+DMG="$DIST/$APP_NAME-$VERSION.dmg"
+
+if [[ $UNSIGNED -eq 0 ]]; then
+  : "${TEAM_ID:?Set TEAM_ID to your 10-character Apple Developer Team ID}"
+  IDENTITY="Developer ID Application"
+  security find-identity -v -p codesigning | grep -q "Developer ID Application" \
+    || { echo "No 'Developer ID Application' certificate in the keychain. See README > Releasing."; exit 1; }
+fi
+
+echo "==> Generating project"
+xcodegen generate -q
+
+echo "==> Building universal Release ($VERSION)"
+rm -rf "$BUILD_DIR"
+if [[ $UNSIGNED -eq 1 ]]; then
+  xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
+    -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+    CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual build | tail -3
+else
+  xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
+    -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM_ID" \
+    OTHER_CODE_SIGN_FLAGS="--timestamp" ENABLE_HARDENED_RUNTIME=YES build | tail -3
+fi
+
+echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
+codesign --verify --deep --strict --verbose=1 "$APP"
+
+mkdir -p "$DIST"
+if [[ $UNSIGNED -eq 0 ]]; then
+  echo "==> Notarizing app"
+  ZIP="$BUILD_DIR/$APP_NAME.zip"
+  ditto -c -k --keepParent "$APP" "$ZIP"
+  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$APP"
+fi
+
+echo "==> Creating $DMG"
+STAGE="$BUILD_DIR/dmg"
+rm -rf "$STAGE" "$DMG"; mkdir -p "$STAGE"
+cp -R "$APP" "$STAGE/"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO "$DMG"
+
+if [[ $UNSIGNED -eq 0 ]]; then
+  codesign --force --timestamp --sign "$IDENTITY" "$DMG"
+  echo "==> Notarizing dmg"
+  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$DMG"
+  echo "==> Gatekeeper check"
+  spctl --assess --type open --context context:primary-signature -v "$DMG"
+  spctl --assess --type execute -v "$APP"
+fi
+
+echo "==> Done: $DMG"
+shasum -a 256 "$DMG"

@@ -1,6 +1,6 @@
-# OverflyMac
+# InTheSky
 
-A macOS menu bar app inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269):
+A macOS menu bar app, inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269):
 shows aircraft (and later satellites / planets) currently above you.
 
 See [docs/RESEARCH.md](docs/RESEARCH.md) for the data-source analysis.
@@ -11,20 +11,43 @@ The Xcode project is generated from `project.yml` with [XcodeGen](https://github
 
 ```bash
 xcodegen generate
-xcodebuild -project OverflyMac.xcodeproj -scheme OverflyMac -derivedDataPath build build
-open build/Build/Products/Debug/OverflyMac.app
+xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
+open build/Build/Products/Debug/InTheSky.app
 ```
 
-or `open OverflyMac.xcodeproj` and press Run. The app is sandboxed (network client + location) and
+or `open MenuBarApp.xcodeproj` and press Run. The app is sandboxed (network client + location) and
 lives in the menu bar only (`LSUIElement`). macOS asks for location permission on first launch.
 Without permission there is no hidden default: the app shows a setup screen with a shortcut to System Settings and a city search (manual place, saved between launches). Click the location label in the header any time to change it.
 
 `swift run` still works for quick UI iteration but has no bundle, so no location prompt.
 
+## Releasing (signed + notarized .dmg)
+
+One-time setup, done by you (it involves your Apple account):
+
+1. Create a **Developer ID Application** certificate: Xcode → Settings → Accounts → select your team →
+   Manage Certificates → + → Developer ID Application. Check with `security find-identity -v -p codesigning`.
+2. Create an app-specific password at appleid.apple.com, then store notary credentials in your keychain
+   (nothing goes into the repo):
+
+   ```bash
+   xcrun notarytool store-credentials "inthesky-notary" --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+   ```
+
+Then build a release:
+
+```bash
+TEAM_ID=YOUR_TEAM_ID scripts/release.sh     # universal build, sign, notarize, staple, dmg in dist/
+scripts/release.sh --unsigned               # universal build + unsigned dmg, for testing only
+```
+
+Upload `dist/InTheSky-<version>.dmg` to a GitHub Release (don't commit binaries). Bump
+`MARKETING_VERSION` in `project.yml` first.
+
 ## Planespotters contact
 
 Planespotters rejects requests whose User-Agent has no contact. The app reads it from the build setting
-`OVERFLY_CONTACT`, which you set in `Resources/Local.xcconfig` (git-ignored; see `Local.xcconfig.example`).
+`APP_CONTACT`, which you set in `Resources/Local.xcconfig` (git-ignored; see `Local.xcconfig.example`).
 Without it the app falls back to the project URL (`fallbackContact` in `DetailsService.swift`). Don't commit your real contact.
 
 ## Status

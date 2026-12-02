@@ -76,12 +76,12 @@ struct LocationSetupView: View {
             return "Location Services is switched off for this Mac. Turn it on in System Settings → Privacy & Security → Location Services, or pick a place below."
         }
         if location.isDenied {
-            return "OverflyMac needs your location to show what is above you. Turn it on in System Settings → Privacy & Security → Location Services, or pick a place below."
+            return "\(AppInfo.name) needs your location to show what is above you. Turn it on in System Settings → Privacy & Security → Location Services, or pick a place below."
         }
         if location.auth == .notDetermined {
             return "macOS should be asking for permission now. You can also pick a place below."
         }
-        var m = "OverflyMac is allowed to use your location, but macOS hasn't returned a position yet. Macs without GPS work it out from nearby Wi-Fi, which can take a few seconds or fail indoors without Wi-Fi. You can also pick a place below."
+        var m = "\(AppInfo.name) is allowed to use your location, but macOS hasn't returned a position yet. Macs without GPS work it out from nearby Wi-Fi, which can take a few seconds or fail indoors without Wi-Fi. You can also pick a place below."
         if let e = location.lastError { m += "\n\nmacOS said: \(e)" }
         return m
     }

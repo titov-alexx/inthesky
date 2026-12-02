@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct OverflyApp: App {
+struct AppMain: App {
     @StateObject private var location = LocationService()
     @StateObject private var sky = SkyModel()
     @StateObject private var follow = FollowModel()
@@ -325,7 +325,7 @@ struct SpaceView: View {
                         .font(.callout).foregroundStyle(.secondary).padding(10)
                 } else {
                     if reminders.denied {
-                        Text("Notifications are turned off for OverflyMac. Enable them in System Settings → Notifications.")
+                        Text("Notifications are turned off for \(AppInfo.name). Enable them in System Settings → Notifications.")
                             .font(.callout).foregroundStyle(.orange).padding(.horizontal, 10).padding(.bottom, 6)
                     }
                     ForEach(model.passes.prefix(12)) { p in

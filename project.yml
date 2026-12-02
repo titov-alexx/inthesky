@@ -1,38 +1,41 @@
-name: OverflyMac
+# Internal names (target, module, folders) are neutral on purpose.
+# The user-visible name and bundle ID live in ONE place: Resources/Base.xcconfig.
+name: MenuBarApp
 packages:
   SatelliteKit:
     url: https://github.com/gavineadie/SatelliteKit
     from: 2.1.0
 options:
-  bundleIdPrefix: com.personal
   deploymentTarget:
     macOS: "13.0"
 targets:
-  OverflyMac:
+  MenuBarApp:
     type: application
     platform: macOS
-    sources: [Sources/OverflyMac]
+    sources: [Sources/MenuBarApp]
+    dependencies:
+      - package: SatelliteKit
     configFiles:
       Debug: Resources/Base.xcconfig
       Release: Resources/Base.xcconfig
     info:
       path: Resources/Info.plist
       properties:
-        CFBundleName: $(PRODUCT_NAME)
-        CFBundleDisplayName: Overfly
+        CFBundleName: $(APP_NAME)
+        CFBundleDisplayName: $(APP_NAME)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.travel
-        NSLocationUsageDescription: Overfly uses your location to show aircraft above you.
-        NSLocationWhenInUseUsageDescription: Overfly uses your location to show aircraft above you.
-        PlanespottersContact: $(OVERFLY_CONTACT)
-    dependencies:
-      - package: SatelliteKit
+        NSLocationUsageDescription: $(APP_NAME) uses your location to show aircraft above you.
+        NSLocationWhenInUseUsageDescription: $(APP_NAME) uses your location to show aircraft above you.
+        PlanespottersContact: $(APP_CONTACT)
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.personal.overfly-mac
-        CODE_SIGN_ENTITLEMENTS: Resources/OverflyMac.entitlements
+        PRODUCT_NAME: $(APP_NAME)
+        PRODUCT_MODULE_NAME: MenuBarApp
+        PRODUCT_BUNDLE_IDENTIFIER: $(BUNDLE_ID)
+        CODE_SIGN_ENTITLEMENTS: Resources/App.entitlements
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
         ENABLE_HARDENED_RUNTIME: YES
