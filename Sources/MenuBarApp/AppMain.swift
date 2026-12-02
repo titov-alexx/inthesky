@@ -64,7 +64,11 @@ struct ContentView: View {
             if tab == 1 {
                 SpaceView(model: satellites, location: location, reminders: reminders)
             } else {
-            if follow.hex != nil { FollowCard(follow: follow); Divider() }
+            // The followed flight is marked in its row. Only when it is not among the nearby
+            // aircraft (out of range, landed, no signal) does a compact strip keep it visible.
+            if follow.hex != nil, !sky.sightings.prefix(30).contains(where: { follow.isFollowing($0.aircraft) }) {
+                FollowStrip(follow: follow); Divider()
+            }
             if let e = sky.error {
                 Text(e).foregroundStyle(.red).padding(10)
             } else if sky.sightings.isEmpty {
@@ -127,8 +131,10 @@ struct Row: View {
     @State private var hovering = false
     @State private var details: FlightDetails?
 
+    private var isFollowed: Bool { follow.isFollowing(s.aircraft) }
+
     private var routeText: String? {
-        guard let r = details?.route else { return nil }
+        guard let r = details?.route ?? (isFollowed ? follow.details?.route : nil) else { return nil }
         return "\(r.origin.code) → \(r.destination.code)"
     }
 
@@ -157,10 +163,17 @@ struct Row: View {
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
             }
+            if isFollowed && !expanded {
+                VStack(alignment: .leading, spacing: 4) {
+                    if let p = follow.progress { ProgressView(value: p).controlSize(.small) }
+                    Text(follow.statusText).font(.callout).foregroundStyle(.secondary)
+                }
+            }
             if expanded { DetailView(s: s, details: details) }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(expanded ? Color.accentColor.opacity(0.14)
+                             : isFollowed ? Color.accentColor.opacity(0.07)
                              : (hovering ? Color.primary.opacity(0.06) : Color.clear))
         .overlay(alignment: .leading) {
             if expanded { Rectangle().fill(Color.accentColor).frame(width: 3) }
@@ -248,43 +261,29 @@ struct DetailView: View {
     }
 }
 
-struct FollowCard: View {
+/// Compact one-line stand-in for the followed flight when it is not in the nearby list.
+struct FollowStrip: View {
     @ObservedObject var follow: FollowModel
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Label("Following", systemImage: "pin.fill").font(.callout).foregroundStyle(.secondary)
-                Spacer()
-                Button("Unfollow") { follow.unfollow() }
-                    .buttonStyle(.link).font(.callout)
-                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
-            }
-            if let r = follow.details?.route {
-                Text("\(r.callsignIata ?? follow.callsign) · \(r.origin.code) → \(r.destination.code)").bold()
-                if let p = follow.progress { ProgressView(value: p) }
-            } else {
-                Text(follow.callsign.isEmpty ? (follow.hex ?? "").uppercased() : follow.callsign).bold()
-            }
-            Text(statusText).font(.callout).foregroundStyle(.secondary)
+    private var name: String {
+        if let r = follow.details?.route {
+            return "\(r.callsignIata ?? follow.callsign) · \(r.origin.code) → \(r.destination.code)"
         }
-        .padding(10)
-        .background(Color.accentColor.opacity(0.08))
+        return follow.callsign.isEmpty ? (follow.hex ?? "").uppercased() : follow.callsign
     }
 
-    private var statusText: String {
-        switch follow.status {
-        case .landed: return "Landed"
-        case .lost: return "No signal for a while. It may be out of receiver coverage."
-        case .onGround: return "On the ground"
-        case .tracking:
-            var parts: [String] = []
-            if let a = follow.aircraft?.altBaro { parts.append("\(Int(a)) ft") }
-            if let g = follow.aircraft?.gs { parts.append("\(Int(g)) kt") }
-            if let rem = follow.remainingKm { parts.append("\(Int(rem)) km to go") }
-            if let m = follow.etaMinutes { parts.append("ETA ~\(FollowModel.format(minutes: m))") }
-            return parts.isEmpty ? "Waiting for position…" : parts.joined(separator: " · ")
+    var body: some View {
+        HStack(spacing: 8) {
+            PinButton(following: true) { follow.unfollow() }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(name).bold()
+                Text(follow.status == .tracking ? "Out of your sky · " + follow.statusText : follow.statusText)
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            Spacer()
         }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(Color.accentColor.opacity(0.08))
     }
 }
 
@@ -421,17 +420,26 @@ struct PinButton: View {
     let following: Bool
     let action: () -> Void
     @State private var hovering = false
+    @State private var pulse = false
 
     var body: some View {
         Button(action: action) {
             Image(systemName: following ? "pin.fill" : "pin")
                 .font(.system(size: 12))
                 .foregroundStyle(following ? Color.accentColor : (hovering ? Color.primary : Color.secondary.opacity(0.6)))
+                .opacity(following && pulse ? 0.4 : 1)   // slow pulse = live
                 .padding(4)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .help(following ? "Unfollow this flight" : "Follow this flight")
+        .task(id: following) {
+            if following {
+                withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true }
+            } else {
+                withAnimation(.easeOut(duration: 0.2)) { pulse = false }
+            }
+        }
         .onHover { inside in
             hovering = inside
             if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }

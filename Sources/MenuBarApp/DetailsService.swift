@@ -90,14 +90,12 @@ actor DetailsService {
 
     private var photos: [String: AircraftPhoto?] = [:]
 
-    /// Contact required by Planespotters, injected at build time (Resources/Local.xcconfig).
-    /// Project page, sent as the contact Planespotters requires in the User-Agent.
-    private static let fallbackContact = "https://github.com/titov-alexx/inthesky"
-
-    private static let contact: String = {
+    /// Contact required by Planespotters in the User-Agent, injected at build time from APP_CONTACT
+    /// (see scripts/generate.sh). Nil when not configured: Planespotters is then skipped.
+    private static let contact: String? = {
         let v = (Bundle.main.object(forInfoDictionaryKey: "PlanespottersContact") as? String)?
             .trimmingCharacters(in: .whitespaces)
-        guard let v, !v.isEmpty, !v.contains("$("), !v.contains("${") else { return fallbackContact }
+        guard let v, !v.isEmpty, !v.contains("$("), !v.contains("${") else { return nil }
         return v
     }()
 
@@ -113,8 +111,8 @@ actor DetailsService {
     }
 
     private func planespottersPhoto(hex: String) async -> AircraftPhoto? {
-        let contact = Self.contact
-        guard let url = URL(string: "https://api.planespotters.net/pub/photos/hex/\(hex)") else { return nil }
+        guard let contact = Self.contact,
+              let url = URL(string:"https://api.planespotters.net/pub/photos/hex/\(hex)") else { return nil }
         var req = URLRequest(url: url)
         // Same shape as Planespotters' own example: "Name/1.0 (+https://example.com/contact)".
         req.setValue(AppInfo.userAgent("+\(contact)"), forHTTPHeaderField: "User-Agent")

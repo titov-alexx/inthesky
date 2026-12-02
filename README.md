@@ -29,7 +29,6 @@ Live aircraft, the ISS, Tiangong, Hubble and Starlink trains, with look-directio
 
 <div align="center">
 <img src="docs/screenshots/aircraft-detail.png" width="380" alt="Expanded aircraft card with photo and route">
-<img src="docs/screenshots/follow.png" width="380" alt="A followed flight with live ETA in the menu bar">
 </div>
 
 ### 🛰️ Space
@@ -41,7 +40,6 @@ Live aircraft, the ISS, Tiangong, Hubble and Starlink trains, with look-directio
 
 <div align="center">
 <img src="docs/screenshots/space.png" width="380" alt="Space tab with ISS passes">
-<img src="docs/screenshots/starlink.png" width="380" alt="Starlink train passes">
 </div>
 
 ### 🔒 Privacy
@@ -90,26 +88,22 @@ You can also run `open MenuBarApp.xcodeproj` and press Run.
 
 #### Planespotters contact (`.env`)
 
-The [Planespotters photo API](https://www.planespotters.net/photos/api) rejects requests whose `User-Agent` has no way to contact the app's author, so aircraft photos won't load without one. If you fork or build your own copy, **use your own contact**, not mine:
+The [Planespotters photo API](https://www.planespotters.net/photos/api) rejects requests whose `User-Agent` has no way to contact the app's author, so aircraft photos won't load without one. If you fork or build your own copy, use your own contact.
 
-1. Open [`.env`](.env) in the repo root and set `APP_CONTACT` to your project URL or an email address:
+The contact is read from `APP_CONTACT`. The committed [`.env`](.env) leaves it **empty**, and without a contact the app skips Planespotters and uses the adsbdb / airport-data.com photo fallback, where one exists. To get Planespotters photos in your own build, provide a contact (a project URL or an email) in one of two ways:
 
-   ```bash
-   APP_CONTACT=https://github.com/your-name/your-repo
-   # or
-   APP_CONTACT=you@example.com
-   ```
+- **Keep it out of git (recommended):** pass it when you build.
 
-   No quotes or spaces needed. A repo URL is the safest choice if you don't want your email baked into a binary you distribute.
+  ```bash
+  APP_CONTACT=https://example.com/your-project scripts/generate.sh
+  xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
+  ```
 
-2. Regenerate the project and rebuild so the value is baked into the app:
+  A value in your environment takes precedence over `.env`. The same works for releases: `APP_CONTACT=... TEAM_ID=... scripts/release.sh`.
 
-   ```bash
-   scripts/generate.sh
-   xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
-   ```
+- **Or write it into `.env`** (`APP_CONTACT=you@example.com`, no quotes or spaces) and run `scripts/generate.sh`. Be aware that `.env` is committed, so it becomes public if you push it.
 
-The value ends up in `Info.plist` as `PlanespottersContact` and is sent as `InTheSky/<version> (+<contact>)` with each photo request. `.env` is committed, so keep secrets out of it. If it is missing or `APP_CONTACT` is empty, the app falls back to the original project's URL (`fallbackContact` in [`DetailsService.swift`](Sources/MenuBarApp/DetailsService.swift)), which is fine for local testing but not for a build you distribute.
+The value ends up in `Info.plist` as `PlanespottersContact` and is sent as `InTheSky/<version> (+<contact>)` with each photo request. A project URL is the safest choice if you don't want an email address baked into a binary you distribute.
 
 > Changing `.env` has no effect until you run `scripts/generate.sh` again. Don't edit the built app's `Info.plist` by hand: that breaks its code signature.
 

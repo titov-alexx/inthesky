@@ -99,6 +99,20 @@ final class FollowModel: ObservableObject {
         return Int(rem / (g * 1.852) * 60)
     }
 
+    /// One-line live status, shown under the followed flight's row (or in the strip when it left the list).
+    var statusText: String {
+        switch status {
+        case .landed: return "Landed"
+        case .lost: return "No signal for a while. It may be out of receiver coverage."
+        case .onGround: return "On the ground"
+        case .tracking:
+            var parts: [String] = []
+            if let rem = remainingKm { parts.append("\(Int(rem)) km to go") }
+            if let m = etaMinutes { parts.append("ETA ~\(Self.format(minutes: m))") }
+            return parts.isEmpty ? "Waiting for position…" : parts.joined(separator: " · ")
+        }
+    }
+
     static func format(minutes m: Int) -> String { m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m)m" }
 
     /// Text shown next to the plane icon in the menu bar. Nil when not following.
