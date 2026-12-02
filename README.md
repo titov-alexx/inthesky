@@ -1,18 +1,16 @@
 <div align="center">
 
-<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="128" alt="In The Sky app icon">
-
-# In The Sky
+<h1>
+  <img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="72" align="center" alt="In The Sky app icon">
+  In The Sky
+</h1>
 
 **See what's flying over your head, right from the macOS menu bar.**
 
-[![Platform](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)](#install)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Release](https://img.shields.io/github/v/release/titov-alexx/inthesky)](https://github.com/titov-alexx/inthesky/releases)
-
-<a href="https://github.com/titov-alexx/inthesky/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-2b3137?style=for-the-badge&logo=apple&logoColor=white" alt="Download for macOS"></a>
-
-<br><br>
+<a href="https://github.com/titov-alexx/inthesky/releases/latest"><img src="https://img.shields.io/badge/Download_for_macOS-2b3137?style=flat&logo=apple&logoColor=white" alt="Download for macOS"></a>
+<a href="#install"><img src="https://img.shields.io/badge/macOS-13%2B-black?logo=apple" alt="Platform: macOS 13+"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+<a href="https://github.com/titov-alexx/inthesky/releases"><img src="https://img.shields.io/github/v/release/titov-alexx/inthesky" alt="Release"></a>
 
 <!-- The link opens the full-size image. -->
 <a href="https://raw.githubusercontent.com/titov-alexx/inthesky/main/assets/hero-dark.jpg">
