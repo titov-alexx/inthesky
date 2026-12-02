@@ -73,10 +73,45 @@ private struct AircraftEnvelope: Decodable {
 
 /// Looks up route (by callsign) and aircraft info (by ICAO hex) from adsbdb.com.
 /// Results, including misses, are cached for the process lifetime to be kind to the free API.
+/// Small counting semaphore so a full list of rows does not fire dozens of requests at once.
+private actor Gate {
+    private var free: Int
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+    init(_ n: Int) { free = n }
+    func enter() async {
+        if free > 0 { free -= 1 } else { await withCheckedContinuation { waiters.append($0) } }
+    }
+    func leave() {
+        if waiters.isEmpty { free += 1 } else { waiters.removeFirst().resume() }
+    }
+}
+
+extension FlightRoute {
+    /// Straight-line progress origin -> destination, 0...1.
+    func progress(for ac: Aircraft) -> Double? {
+        guard let la = ac.lat, let lo = ac.lon else { return nil }
+        let total = Geo.distance(origin.latitude, origin.longitude, destination.latitude, destination.longitude)
+        guard total > 1 else { return nil }
+        let remaining = Geo.distance(la, lo, destination.latitude, destination.longitude)
+        return min(1, max(0, 1 - remaining / total))
+    }
+}
+
 actor DetailsService {
     static let shared = DetailsService()
+    private let gate = Gate(4)
     private var routes: [String: FlightRoute?] = [:]
     private var infos: [String: AircraftInfo?] = [:]
+
+    /// Route + aircraft info only (no photo), for list rows. At most a few requests at a time.
+    func brief(for ac: Aircraft) async -> FlightDetails {
+        await gate.enter()
+        async let r = route(callsign: ac.callsign)
+        async let i = info(hex: ac.hex)
+        let (route, info) = await (r, i)
+        await gate.leave()
+        return FlightDetails(route: route, info: info, photo: nil)
+    }
 
     func details(for ac: Aircraft) async -> FlightDetails {
         async let r = route(callsign: ac.callsign)

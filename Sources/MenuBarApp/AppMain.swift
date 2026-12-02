@@ -15,7 +15,7 @@ struct AppMain: App {
             ContentView(sky: sky, location: location, follow: follow, satellites: satellites, reminders: reminders)
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: "airplane")
+                Image(systemName: follow.hex != nil ? (follow.aircraft?.phase ?? .cruising).symbol : "airplane")
                 if let t = follow.labelText { Text(t) }
             }
         }
@@ -108,6 +108,10 @@ struct ContentView: View {
             Divider()
             HStack {
                 if let u = sky.updated { Text("Updated \(u.formatted(date: .omitted, time: .standard))").font(.callout).foregroundStyle(.secondary) }
+                // adsb.fi asks for a credit with a link to its home page.
+                Link("Data: adsb.fi", destination: URL(string: "https://adsb.fi")!)
+                    .font(.callout).foregroundStyle(.secondary)
+                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }.buttonStyle(.link)
                     .onHover { inside in
@@ -130,44 +134,61 @@ struct Row: View {
     let onToggle: () -> Void
     @State private var hovering = false
     @State private var details: FlightDetails?
+    @State private var fullLoaded = false
 
     private var isFollowed: Bool { follow.isFollowing(s.aircraft) }
 
-    private var routeText: String? {
-        guard let r = details?.route ?? (isFollowed ? follow.details?.route : nil) else { return nil }
-        return "\(r.origin.code) → \(r.destination.code)"
+    private var route: FlightRoute? { details?.route ?? (isFollowed ? follow.details?.route : nil) }
+
+    /// "Boeing 737 MAX 8" once known, the ICAO type code ("B38M") until then.
+    private var modelText: String? {
+        if let i = details?.info {
+            let t = [i.manufacturer, i.type].compactMap { $0 }.joined(separator: " ")
+            if !t.isEmpty { return t }
+        }
+        return s.aircraft.type
     }
+
+    private var progress: Double? { isFollowed ? follow.progress : route?.progress(for: s.aircraft) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
+            HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
+                        Image(systemName: s.aircraft.phase.symbol)
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .help(s.aircraft.phase.label)
                         Text(s.aircraft.callsign.isEmpty ? s.aircraft.hex.uppercased() : s.aircraft.callsign)
                             .font(.system(size: 15, design: .monospaced)).bold()
-                        if let t = routeText { Text(t).font(.callout).foregroundStyle(.secondary) }
-                        PinButton(following: follow.isFollowing(s.aircraft)) {
-                            if follow.isFollowing(s.aircraft) { follow.unfollow() }
+                        PinButton(following: isFollowed) {
+                            if isFollowed { follow.unfollow() }
                             else { follow.follow(s.aircraft, details: details) }
                         }
                     }
-                    Text([s.aircraft.type, s.aircraft.registration].compactMap { $0 }.joined(separator: " · "))
-                        .font(.callout).foregroundStyle(.secondary)
+                    if let r = route {
+                        Text("\(r.origin.code) → \(r.destination.code)").font(.callout).bold()
+                    } else if let reg = s.aircraft.registration {
+                        Text(reg).font(.callout).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
-                    Text("Look \(s.compass), \(Int(s.elevation))° up").font(.callout)
-                    Text("\(String(format: "%.1f", s.distanceKm)) km · \(Int(s.aircraft.altBaro ?? 0)) ft")
-                        .font(.callout).foregroundStyle(.secondary)
+                    if let m = modelText { Text(m).font(.callout).lineLimit(1) }
+                    HStack(spacing: 4) {
+                        Image(systemName: "location.north.fill")
+                            .rotationEffect(.degrees(s.bearing)).font(.system(size: 10))
+                        Text("\(s.compass) · \(Int(s.elevation))° up")
+                    }
+                    .font(.callout).foregroundStyle(.secondary)
                 }
                 Image(systemName: expanded ? "chevron.up" : "chevron.down")
                     .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    .padding(.top, 4)
             }
-            if isFollowed && !expanded {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let p = follow.progress { ProgressView(value: p).controlSize(.small) }
-                    Text(follow.statusText).font(.callout).foregroundStyle(.secondary)
-                }
+            if !expanded {
+                if let p = progress { ProgressView(value: p).controlSize(.small) }
+                if isFollowed { Text(follow.statusText).font(.callout).foregroundStyle(.secondary) }
             }
             if expanded { DetailView(aircraft: s.aircraft, details: details) }
         }
@@ -184,8 +205,18 @@ struct Row: View {
             if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
         }
         .onTapGesture { onToggle() }
+        // Route + model for every row, loaded as it appears. Unstructured so closing the
+        // popover mid-request does not cache a cancelled lookup as a miss.
+        .task(id: s.id) {
+            guard details == nil else { return }
+            let ac = s.aircraft
+            details = await Task { await DetailsService.shared.brief(for: ac) }.value
+        }
         .task(id: expanded) {
-            if expanded && details == nil { details = await DetailsService.shared.details(for: s.aircraft) }
+            guard expanded, !fullLoaded else { return }
+            let ac = s.aircraft
+            details = await Task { await DetailsService.shared.details(for: ac) }.value
+            fullLoaded = true
         }
     }
 }
