@@ -45,7 +45,7 @@ Live flights and satellites above you, in your macOS menu bar.
 - **Routes can be wrong or missing.** The route database is free and matches by callsign, so a few flights, notably letter-suffix callsigns from some low-cost airlines, show another flight's route or none.
 - **ETA** is the straight-line distance to the destination at the current ground speed, so it is approximate.
 - **A pass counts as visible** when the satellite is at least 10° up, sunlit, and the sun is more than 6° below your horizon.
-- **Your location** comes from macOS (or a city you pick). It goes to the aircraft APIs to look up traffic near you, and to Apple's geocoder to show your city's name.
+- **Your location** comes from macOS (or a city you pick). It goes to the aircraft APIs to look up traffic near you, and to Apple's geocoder and map search to show your city's name and suggest places.
 
 | What | Source |
 | --- | --- |
@@ -53,6 +53,7 @@ Live flights and satellites above you, in your macOS menu bar.
 | Routes and aircraft types | [adsbdb.com](https://www.adsbdb.com) |
 | Aircraft photos | [Planespotters.net](https://www.planespotters.net) (fallback: adsbdb / airport-data.com) |
 | Satellite orbits (TLEs) | [CelesTrak](https://celestrak.org) |
+| Satellite photos and descriptions | [Wikipedia](https://en.wikipedia.org) |
 | Orbit propagation | [SatelliteKit](https://github.com/gavineadie/SatelliteKit) (SGP4) |
 
 </details>
