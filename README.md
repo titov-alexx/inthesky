@@ -8,7 +8,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/titov-alexx/inthesky)](https://github.com/titov-alexx/inthesky/releases)
 
-<img src="docs/screenshots/aircraft.png" width="420" alt="Aircraft tab showing flights above you">
+<img src="assets/aircraft.png" width="420" alt="Aircraft tab showing flights above you">
 
 </div>
 
@@ -25,7 +25,7 @@
 - **Follow a flight**: pin it and its callsign and ETA live in your menu bar, updating even when the popover is closed.
 
 <div align="center">
-<img src="docs/screenshots/aircraft-detail.png" width="380" alt="Expanded aircraft card with photo and route">
+<img src="assets/aircraft-detail.png" width="380" alt="Expanded aircraft card with photo and route">
 </div>
 
 ### 🛰️ Space
@@ -36,7 +36,7 @@
 - A pass counts as *visible* when the satellite is at least 10° up, sunlit, and the sun is more than 6° below your horizon.
 
 <div align="center">
-<img src="docs/screenshots/space.png" width="380" alt="Space tab with ISS passes">
+<img src="assets/space.png" width="380" alt="Space tab with ISS passes">
 </div>
 
 ### 🔒 Privacy
