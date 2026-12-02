@@ -1,4 +1,4 @@
-# InTheSky
+# In The Sky
 
 A macOS menu bar app, inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269):
 shows aircraft (and later satellites / planets) currently above you.
@@ -12,7 +12,7 @@ The Xcode project is generated from `project.yml` with [XcodeGen](https://github
 ```bash
 xcodegen generate
 xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
-open build/Build/Products/Debug/InTheSky.app
+open "build/Build/Products/Debug/In The Sky.app"
 ```
 
 or `open MenuBarApp.xcodeproj` and press Run. The app is sandboxed (network client + location) and

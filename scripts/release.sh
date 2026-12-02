@@ -17,12 +17,13 @@ UNSIGNED=0
 
 APP_NAME="$(sed -n 's/^APP_NAME *= *//p' Resources/Base.xcconfig | head -1 | xargs)"   # single source: Resources/Base.xcconfig
 SCHEME="MenuBarApp"
+SLUG="${APP_NAME// /}"                    # file-name-friendly: no spaces
 NOTARY_PROFILE="${NOTARY_PROFILE:-inthesky-notary}"
 VERSION="$(grep -E '^\s*MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
 BUILD_DIR="build/release"
 DIST="dist"
 APP="$BUILD_DIR/Build/Products/Release/$APP_NAME.app"
-DMG="$DIST/$APP_NAME-$VERSION.dmg"
+DMG="$DIST/$SLUG-$VERSION.dmg"
 
 if [[ $UNSIGNED -eq 0 ]]; then
   : "${TEAM_ID:?Set TEAM_ID to your 10-character Apple Developer Team ID}"

@@ -1,6 +1,6 @@
 // ===== The app's identity: change the name here and nowhere else =====
-// Use a name without spaces (it becomes the .app, the .dmg and the User-Agent).
-APP_NAME = InTheSky
+// Spaces are fine: they show in the menu, the .app name and permission prompts. The .dmg and User-Agent use the name without spaces.
+APP_NAME = In The Sky
 BUNDLE_ID = io.github.titov-alexx.inthesky
 
 // Contact sent to Planespotters in the User-Agent (they require one). Empty = use the built-in project URL.
