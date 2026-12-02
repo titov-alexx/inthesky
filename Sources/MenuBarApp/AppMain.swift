@@ -271,7 +271,7 @@ struct Row: View {
                     HStack(spacing: 4) {
                         Image(systemName: "location.north.fill")
                             .rotationEffect(.degrees(s.bearing)).font(.system(size: 10))
-                        Text(s.elevation < 0 ? "\(s.compass) · below horizon" : "\(s.compass) · \(Int(s.elevation))° up")
+                        Text("\(s.distanceText) · \(s.compassName)")
                     }
                     .font(.callout).foregroundStyle(.secondary)
                 }
@@ -330,7 +330,10 @@ struct AircraftDetailScreen: View {
                     stat("Speed", ac.gs.map { "\(Int(($0 * 1.852).rounded())) km/h" })
                     stat("Altitude", ac.altBaro.map { "\(Int(($0 * 0.3048).rounded())) m" } ?? (ac.onGround ? "Ground" : nil))
                     stat("Heading", ac.track.map { "\(Int($0))°" })
-                    stat("From you", s.elevation < 0 ? "\(s.compass) · low" : "\(s.compass) · \(Int(s.elevation))° up")
+                }
+                HStack(spacing: 0) {
+                    stat("Distance", "\(s.distanceText) away")
+                    stat("Look", s.lookText)
                 }
                 if let o = details?.info?.registeredOwner {
                     Text("Operated by \(o)" + (details?.info?.registeredOwnerCountryName.map { " (\($0))" } ?? ""))
@@ -420,7 +423,7 @@ struct AircraftDetailScreen: View {
     private func stat(_ title: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased()).font(.system(size: 10, weight: .medium)).tracking(0.6).foregroundStyle(.tertiary)
-            Text(value ?? "–").font(.system(size: 14, weight: .medium, design: .rounded)).lineLimit(1)
+            Text(value ?? "–").font(.system(size: 14, weight: .medium, design: .rounded)).lineLimit(2)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

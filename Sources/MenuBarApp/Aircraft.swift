@@ -80,6 +80,31 @@ struct Sighting: Identifiable {
     let elevation: Double    // degrees above horizon
     var id: String { aircraft.id }
 
+    /// "North", "North-east", ... for text meant to be read by people.
+    var compassName: String {
+        let names = ["North", "North-east", "East", "South-east", "South", "South-west", "West", "North-west"]
+        return names[Int((bearing + 22.5).truncatingRemainder(dividingBy: 360) / 45)]
+    }
+
+    /// Where to look, in words: "East, low in the sky".
+    var lookText: String {
+        let height: String
+        switch elevation {
+        case ..<0: height = "below the horizon"
+        case ..<10: height = "just above the horizon"
+        case ..<30: height = "low in the sky"
+        case ..<60: height = "halfway up"
+        case ..<80: height = "high up"
+        default: height = "almost overhead"
+        }
+        return "\(compassName), \(height)"
+    }
+
+    /// "4.2 km" under 10 km, "18 km" above.
+    var distanceText: String {
+        distanceKm < 10 ? String(format: "%.1f km", distanceKm) : "\(Int(distanceKm.rounded())) km"
+    }
+
     var compass: String {
         let dirs = ["N","NE","E","SE","S","SW","W","NW"]
         return dirs[Int((bearing + 22.5).truncatingRemainder(dividingBy: 360) / 45)]
