@@ -4,6 +4,8 @@
 #
 #   TEAM_ID=ABCDE12345 scripts/release.sh            signed + notarized release
 #   scripts/release.sh --unsigned                    universal build + unsigned dmg (for testing)
+#   RESUME_SUBMISSION=<id> TEAM_ID=... scripts/release.sh
+#       skip build and upload; wait for an existing app notarization submission, then continue
 #
 # One-time setup (see README "Releasing"):
 #   1. A "Developer ID Application" certificate in your login keychain.
@@ -32,32 +34,41 @@ if [[ $UNSIGNED -eq 0 ]]; then
     || { echo "No 'Developer ID Application' certificate in the keychain. See README > Releasing."; exit 1; }
 fi
 
-echo "==> Generating project"
-scripts/generate.sh
+if [[ -z "${RESUME_SUBMISSION:-}" ]]; then
+  echo "==> Generating project"
+  scripts/generate.sh
 
-echo "==> Building universal Release ($VERSION)"
-rm -rf "$BUILD_DIR"
-if [[ $UNSIGNED -eq 1 ]]; then
-  xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
-    -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-    CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual build | tail -3
-else
-  xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
-    -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
-    CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM_ID" \
-    OTHER_CODE_SIGN_FLAGS="--timestamp" ENABLE_HARDENED_RUNTIME=YES \
-    CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build | tail -3   # no get-task-allow: notarization rejects it
+  echo "==> Building universal Release ($VERSION)"
+  rm -rf "$BUILD_DIR"
+  if [[ $UNSIGNED -eq 1 ]]; then
+    xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
+      -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+      CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual build | tail -3
+  else
+    xcodebuild -project "$SCHEME.xcodeproj" -scheme "$SCHEME" -configuration Release \
+      -derivedDataPath "$BUILD_DIR" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+      CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="$IDENTITY" DEVELOPMENT_TEAM="$TEAM_ID" \
+      OTHER_CODE_SIGN_FLAGS="--timestamp" ENABLE_HARDENED_RUNTIME=YES \
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build | tail -3   # no get-task-allow: notarization rejects it
+  fi
+
+  echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
+  codesign --verify --deep --strict --verbose=1 "$APP"
 fi
-
-echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
-codesign --verify --deep --strict --verbose=1 "$APP"
 
 mkdir -p "$DIST"
 if [[ $UNSIGNED -eq 0 ]]; then
   echo "==> Notarizing app"
-  ZIP="$BUILD_DIR/$APP_NAME.zip"
-  ditto -c -k --keepParent "$APP" "$ZIP"
-  xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait
+  if [[ -n "${RESUME_SUBMISSION:-}" ]]; then
+    SUB="$RESUME_SUBMISSION"
+    xcrun notarytool wait "$SUB" --keychain-profile "$NOTARY_PROFILE"
+  else
+    ZIP="$BUILD_DIR/$APP_NAME.zip"
+    ditto -c -k --keepParent "$APP" "$ZIP"
+    SUB="$(xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait | tee /dev/stderr | sed -n 's/^  id: //p' | head -1)"
+  fi
+  status="$(xcrun notarytool info "$SUB" --keychain-profile "$NOTARY_PROFILE" | sed -n 's/^ *status: //p')"
+  [[ "$status" == "Accepted" ]] || { echo "App notarization status: $status. Details: xcrun notarytool log $SUB --keychain-profile $NOTARY_PROFILE"; exit 1; }
   xcrun stapler staple "$APP"
 fi
 
@@ -71,7 +82,9 @@ hdiutil create -quiet -volname "$APP_NAME" -srcfolder "$STAGE" -ov -format UDZO 
 if [[ $UNSIGNED -eq 0 ]]; then
   codesign --force --timestamp --sign "$IDENTITY" "$DMG"
   echo "==> Notarizing dmg"
-  xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+  DSUB="$(xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait | tee /dev/stderr | sed -n 's/^  id: //p' | head -1)"
+  dstatus="$(xcrun notarytool info "$DSUB" --keychain-profile "$NOTARY_PROFILE" | sed -n 's/^ *status: //p')"
+  [[ "$dstatus" == "Accepted" ]] || { echo "DMG notarization status: $dstatus. Details: xcrun notarytool log $DSUB --keychain-profile $NOTARY_PROFILE"; exit 1; }
   xcrun stapler staple "$DMG"
   echo "==> Gatekeeper check"
   spctl --assess --type open --context context:primary-signature -v "$DMG"
