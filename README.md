@@ -90,8 +90,21 @@ The data APIs are free and volunteer-run, so please keep the polling intervals a
 | Satellite orbits (TLEs) | [CelesTrak](https://celestrak.org) |
 | Orbit propagation | [SatelliteKit](https://github.com/gavineadie/SatelliteKit) (SGP4) |
 
-More detail in [docs/RESEARCH.md](docs/RESEARCH.md).
-
 ## License
 
 [MIT](LICENSE) © Oleksii Titov. The data providers above have their own terms of use. Inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269).
+
+## Release
+
+You need a **Developer ID Application** certificate and notarytool credentials stored in your keychain:
+
+```bash
+xcrun notarytool store-credentials "inthesky-notary" --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
+```
+
+```bash
+TEAM_ID=YOUR_TEAM_ID scripts/release.sh   # universal build, sign, notarize, staple, dmg in dist/
+scripts/release.sh --unsigned             # unsigned dmg, for testing only
+```
+
+Bump `MARKETING_VERSION` in `project.yml` first, then attach `dist/InTheSky-<version>.dmg` to a GitHub Release. Never commit binaries.
