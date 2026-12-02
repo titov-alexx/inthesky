@@ -33,14 +33,17 @@ extension FlightPhase {
     var tint: Color { .secondary }
 }
 
-/// Flat row background: no card, no border. Only a followed row is tinted; hover raises it slightly.
+/// Flat row background: no card, no border. A followed row gets a green bar on its left edge; hover raises it slightly.
 struct CardStyle: ViewModifier {
     var highlight = false
     var hovering = false
 
     func body(content: Content) -> some View {
         content
-            .background(highlight ? Theme.green.opacity(0.07) : (hovering ? Theme.cardFill : Color.clear))
+            .background(hovering ? Theme.cardFill : Color.clear)
+            .overlay(alignment: .leading) {
+                if highlight { Rectangle().fill(Theme.green).frame(width: 3) }   // marks the followed flight
+            }
             .contentShape(Rectangle())
     }
 }
@@ -92,7 +95,7 @@ struct TabPicker: View {
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
-                .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                .pointerCursor(refresh: on)
                 .onTapGesture { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selection = i } }
             }
         }

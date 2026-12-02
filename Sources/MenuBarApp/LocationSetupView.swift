@@ -42,7 +42,7 @@ struct LocationSetupView: View {
                     Label(p.name, systemImage: "mappin.and.ellipse").frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .buttonStyle(.plain).padding(.vertical, 2)
-                .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                .pointerCursor()
             }
             if searched && results.isEmpty && !searching {
                 Text("No places found. Try a different spelling.").font(.callout).foregroundStyle(.secondary)

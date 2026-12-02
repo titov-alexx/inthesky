@@ -31,12 +31,60 @@ struct ContentView: View {
     @ObservedObject var reminders: ReminderService
     @State private var tab = 0
     @State private var changingLocation = false
-    @State private var expandedID: String?     // only one aircraft card open at a time
+    @State private var openID: String?         // aircraft whose detail screen is open
+    @State private var lastOpen: Sighting?     // its last known position, kept if it leaves the radius
+    @State private var returnID: String?       // row to scroll back to when the list returns
+    @State private var showAll = false         // the list starts at the three closest flights
+
+    /// The followed flight shows above the list when it left the radius (or the 30-row cap).
+    private var stripShown: Bool {
+        follow.hex != nil && !sky.sightings.prefix(30).contains(where: { follow.isFollowing($0.aircraft) })
+    }
+
+    private func moreLabel(hidden: Int) -> String { hidden == 1 ? "Show 1 more flight" : "Show \(hidden) more flights" }
+
+    /// Collapsed, the screen holds three rows in all, the followed flight included.
+    private var collapsedCount: Int { stripShown ? 2 : 3 }
 
     private var needsSetup: Bool { !location.hasLocation || changingLocation }
 
+    /// The open flight, live while it is in range; the followed flight's feed or the last snapshot after that.
+    private var openSighting: (sighting: Sighting, outOfRange: Bool)? {
+        guard let id = openID else { return nil }
+        if let s = sky.sightings.first(where: { $0.id == id }) { return (s, false) }
+        if follow.hex == id, let s = FollowStrip.sighting(follow: follow, location: location) { return (s, true) }
+        if let s = lastOpen { return (s, true) }
+        return nil
+    }
+
+    private var inDetail: Bool { tab == 0 && !needsSetup && openSighting != nil }
+
+    private func open(_ s: Sighting) {
+        lastOpen = s
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) { openID = s.id }
+    }
+
+    private func close() {
+        returnID = openID
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) { openID = nil }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            if let d = openSighting, inDetail {
+                HStack {
+                    Button(action: close) {
+                        Label("Back", systemImage: "chevron.left").font(.callout.weight(.medium))
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
+                    .pointerCursor()
+                    Spacer()
+                    PinButton(following: follow.isFollowing(d.sighting.aircraft)) {
+                        if follow.isFollowing(d.sighting.aircraft) { follow.unfollow() }
+                        else { follow.follow(d.sighting.aircraft, details: nil) }
+                    }
+                }.padding(10)
+            } else {
             HStack {
                 Text("In The Sky").font(.system(.headline, design: .rounded))
                 if tab == 0, !sky.sightings.isEmpty, !needsSetup {
@@ -58,7 +106,7 @@ struct ContentView: View {
                     .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                     .foregroundStyle(.secondary)
                     .help("Scan radius around your location")
-                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                    .pointerCursor()
                     .padding(.trailing, 6)
                 }
                 Button {
@@ -69,25 +117,31 @@ struct ContentView: View {
                 }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
                 .help("Change location")
-                .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                .pointerCursor()
             }.padding(10)
+            }
             if needsSetup {
                 Divider()
                 LocationSetupView(location: location,
                                   onDone: location.hasLocation ? { changingLocation = false } : nil)
             } else {
-            TabPicker(selection: $tab, items: [
-                ("Aircraft", "airplane", Theme.green),
-                ("Space", "moon.stars", Theme.violet),
-            ])
-            .padding(.horizontal, 14)
+            if !inDetail {
+                TabPicker(selection: $tab, items: [
+                    ("Aircraft", "airplane", Theme.green),
+                    ("Space", "moon.stars", Theme.violet),
+                ])
+                .padding(.horizontal, 14)
+            }
             if tab == 1 {
                 SpaceView(model: satellites, location: location, reminders: reminders)
+            } else if let d = openSighting {
+                AircraftDetailScreen(s: d.sighting, outOfRange: d.outOfRange, follow: follow)
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
             } else {
             // The followed flight is marked in its row. Only when it is not among the nearby
             // aircraft (out of range, landed, no signal) does a compact strip keep it visible.
-            if follow.hex != nil, !sky.sightings.prefix(30).contains(where: { follow.isFollowing($0.aircraft) }) {
-                FollowStrip(follow: follow); Divider()
+            if stripShown {
+                FollowStrip(follow: follow, location: location, onOpen: open); Divider()
             }
             if let e = sky.error {
                 Text(e).foregroundStyle(.red).padding(10)
@@ -106,24 +160,34 @@ struct ContentView: View {
                             // The followed flight always sits on top.
                             let visible = Array(sky.sightings.prefix(30))
                             let ordered = visible.filter { follow.isFollowing($0.aircraft) } + visible.filter { !follow.isFollowing($0.aircraft) }
-                            ForEach(ordered) { s in
-                                Row(s: s, follow: follow,
-                                    expanded: expandedID == s.id,
-                                    onToggle: {
-                                        let opening = expandedID != s.id
-                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { expandedID = opening ? s.id : nil }
-                                        if opening {
-                                            // After the previous card collapses, bring the new one into view.
-                                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                                                withAnimation { proxy.scrollTo(s.id, anchor: .top) }
-                                            }
-                                        }
-                                    })
+                            ForEach(showAll ? ordered : Array(ordered.prefix(collapsedCount))) { s in
+                                Row(s: s, follow: follow, onOpen: { open(s) })
                                     .id(s.id)
                                 Divider().opacity(0.5)
                             }
+                            if ordered.count > collapsedCount {
+                                Button {
+                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.88)) { showAll.toggle() }
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        Text(showAll ? "Show fewer" : moreLabel(hidden: ordered.count - collapsedCount))
+                                        Image(systemName: showAll ? "chevron.up" : "chevron.down").font(.system(size: 10, weight: .semibold))
+                                    }
+                                    .font(.callout.weight(.medium)).foregroundStyle(.secondary)
+                                    .frame(maxWidth: .infinity).padding(.vertical, 11)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .pointerCursor()
+                            }
                         }
                         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: follow.hex)
+                    }
+                    .onAppear {
+                        // Coming back from a detail screen: put the row you opened back in view.
+                        guard let id = returnID else { return }
+                        returnID = nil
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) { proxy.scrollTo(id, anchor: .center) }
                     }
                 }
             }
@@ -135,17 +199,17 @@ struct ContentView: View {
                 // adsb.fi asks for a credit with a link to its home page.
                 Link("Data: adsb.fi", destination: URL(string: "https://adsb.fi")!)
                     .font(.callout).foregroundStyle(.secondary)
-                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                    .pointerCursor()
                 Spacer()
                 Button("Quit") { NSApplication.shared.terminate(nil) }.buttonStyle(.link)
-                    .onHover { inside in
-                        if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-                    }
+                    .pointerCursor()
             }.padding(10)
         }
         .frame(width: 470)
+        .clipped()
+        .background(Color.black.opacity(0.15))    // a touch darker than the system material
         .onAppear { sky.start { location.hasLocation ? (location.coordinate.latitude, location.coordinate.longitude) : nil } }
-        .onDisappear { sky.stop() }
+        .onDisappear { sky.stop(); showAll = false }
         .onChange(of: location.revision) { _ in sky.reset() }
         .onChange(of: location.hasLocation) { has in if has { changingLocation = false } }
     }
@@ -154,11 +218,10 @@ struct ContentView: View {
 struct Row: View {
     let s: Sighting
     @ObservedObject var follow: FollowModel
-    let expanded: Bool
-    let onToggle: () -> Void
+    let onOpen: () -> Void
+    var outOfRange = false           // the followed flight, shown above the list because it left the radius
     @State private var hovering = false
     @State private var details: FlightDetails?
-    @State private var fullLoaded = false
 
     private var isFollowed: Bool { follow.isFollowing(s.aircraft) }
 
@@ -208,25 +271,22 @@ struct Row: View {
                     HStack(spacing: 4) {
                         Image(systemName: "location.north.fill")
                             .rotationEffect(.degrees(s.bearing)).font(.system(size: 10))
-                        Text("\(s.compass) · \(Int(s.elevation))° up")
+                        Text(s.elevation < 0 ? "\(s.compass) · below horizon" : "\(s.compass) · \(Int(s.elevation))° up")
                     }
                     .font(.callout).foregroundStyle(.secondary)
                 }
-                Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                    .padding(.top, 5)
             }
-            if !expanded {
-                if let p = progress { FlightProgress(value: p, accent: isFollowed).padding(.top, 2) }
-                if isFollowed { Text(follow.statusText).font(.callout).foregroundStyle(.secondary) }
+            if let p = progress { FlightProgress(value: p, accent: isFollowed).padding(.top, 2) }
+            if isFollowed {
+                Text(outOfRange && follow.status == .tracking ? "Out of range · " + follow.statusText : follow.statusText)
+                    .font(.callout).foregroundStyle(.secondary)
             }
-            if expanded { DetailView(aircraft: s.aircraft, details: details) }
         }
         .padding(.horizontal, 14).padding(.vertical, 11)
-        .card(highlight: isFollowed, hovering: hovering || expanded)
-        .pointerCursor(refresh: expanded)
+        .card(highlight: isFollowed, hovering: hovering)
+        .pointerCursor()
         .onHover { hovering = $0 }
-        .onTapGesture { onToggle() }
+        .onTapGesture { onOpen() }
         // Route + model for every row, loaded as it appears. Unstructured so closing the
         // popover mid-request does not cache a cancelled lookup as a miss.
         .task(id: s.id) {
@@ -234,45 +294,125 @@ struct Row: View {
             let ac = s.aircraft
             details = await Task { await DetailsService.shared.brief(for: ac) }.value
         }
-        .task(id: expanded) {
-            guard expanded, !fullLoaded else { return }
-            let ac = s.aircraft
-            details = await Task { await DetailsService.shared.details(for: ac) }.value
-            fullLoaded = true
-        }
     }
 }
 
-struct DetailView: View {
-    let aircraft: Aircraft
-    let details: FlightDetails?
+/// Full-popover detail for one flight, opened from a row.
+struct AircraftDetailScreen: View {
+    let s: Sighting
+    let outOfRange: Bool
+    @ObservedObject var follow: FollowModel
+    @State private var details: FlightDetails?
+
+    private var ac: Aircraft { s.aircraft }
+    private var isFollowed: Bool { follow.isFollowing(ac) }
+    private var route: FlightRoute? { details?.route ?? (isFollowed ? follow.details?.route : nil) }
+    private var progress: Double? { isFollowed ? follow.progress : route?.progress(for: ac) }
+
+    private var callsignText: String { ac.callsign.isEmpty ? ac.hex.uppercased() : ac.callsign }
+
+    private var modelText: String? {
+        if let i = details?.info {
+            let t = [i.manufacturer, i.type].compactMap { $0 }.joined(separator: " ")
+            if !t.isEmpty { return t }
+        }
+        return ac.type
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            if details == nil {
-                ProgressView().controlSize(.small)
-            } else {
-                if let ph = details?.photo { photo(ph) }
-                if let r = details?.route {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(r.airline?.name ?? "Unknown airline")" + (r.callsignIata.map { " · \($0)" } ?? ""))
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        Text("\(r.origin.municipality ?? r.origin.code) → \(r.destination.municipality ?? r.destination.code)")
-                            .font(.callout).foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text("No route data for this callsign").font(.callout).foregroundStyle(.secondary)
-                }
+        FittingScroll {
+            VStack(alignment: .leading, spacing: 14) {
+                title
+                photoBlock
+                routeBlock
+                progressBlock
                 HStack(spacing: 0) {
-                    stat("Speed", aircraft.gs.map { "\(Int($0)) kt" })
-                    stat("Altitude", aircraft.altBaro.map { "\(Int($0).formatted()) ft" } ?? (aircraft.onGround ? "Ground" : nil))
-                    stat("Heading", aircraft.track.map { "\(Int($0))°" })
+                    stat("Speed", ac.gs.map { "\(Int($0)) kt" })
+                    stat("Altitude", ac.altBaro.map { "\(Int($0).formatted()) ft" } ?? (ac.onGround ? "Ground" : nil))
+                    stat("Heading", ac.track.map { "\(Int($0))°" })
+                    stat("From you", s.elevation < 0 ? "\(s.compass) · low" : "\(s.compass) · \(Int(s.elevation))° up")
                 }
-                if let t = trip { Text(t).font(.callout).foregroundStyle(.secondary) }
                 if let o = details?.info?.registeredOwner {
                     Text("Operated by \(o)" + (details?.info?.registeredOwnerCountryName.map { " (\($0))" } ?? ""))
                         .font(.callout).foregroundStyle(.tertiary)
                 }
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .card(highlight: isFollowed)
+        }
+        .task(id: ac.id) {
+            let a = ac
+            details = await Task { await DetailsService.shared.details(for: a) }.value
+        }
+    }
+
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Image(systemName: ac.phase.symbol).font(.system(size: 18)).foregroundStyle(ac.phase.tint)
+                Text(route.map { "\($0.origin.code) → \($0.destination.code)" } ?? callsignText)
+                    .font(.system(size: 24, weight: .semibold, design: .rounded))
+            }
+            HStack(spacing: 8) {
+                if route != nil { Text(callsignText) }
+                if let reg = ac.registration { Text(reg) }
+                if let m = modelText { Text(m).font(.callout) }
+            }
+            .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var photoBlock: some View {
+        if details == nil {
+            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.cardFill)
+                .frame(height: 190).overlay(ProgressView().controlSize(.small))
+        } else if let ph = details?.photo {
+            AsyncImage(url: ph.url) { phase in
+                switch phase {
+                case .success(let img): img.resizable().scaledToFill()
+                case .failure: EmptyView()
+                default: ProgressView().controlSize(.small)
+                }
+            }
+            .frame(maxWidth: .infinity).frame(height: 190)
+            .overlay(alignment: .bottomLeading) {
+                // Credit sits on the photo itself instead of taking a line of its own.
+                Group {
+                    if let link = ph.link { Link("Photo: \(ph.credit)", destination: link) }
+                    else { Text("Photo: \(ph.credit)") }
+                }
+                .font(.system(size: 10)).foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 8).padding(.top, 14).padding(.bottom, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+    }
+
+    @ViewBuilder private var routeBlock: some View {
+        if let r = route {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(r.airline?.name ?? "Unknown airline")" + (r.callsignIata.map { " · \($0)" } ?? ""))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                Text("\(r.origin.municipality ?? r.origin.code) → \(r.destination.municipality ?? r.destination.code)")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+        } else if details != nil {
+            Text("No route data for this callsign").font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var progressBlock: some View {
+        if let r = route, let p = progress {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 8) {
+                    Text(r.origin.code).font(.system(size: 12, weight: .medium, design: .monospaced))
+                    FlightProgress(value: p, accent: isFollowed)
+                    Text(r.destination.code).font(.system(size: 12, weight: .medium, design: .monospaced))
+                }
+                if let t = trip(r) { Text(t).font(.callout).foregroundStyle(.secondary) }
             }
         }
     }
@@ -280,85 +420,53 @@ struct DetailView: View {
     private func stat(_ title: String, _ value: String?) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title.uppercased()).font(.system(size: 10, weight: .medium)).tracking(0.6).foregroundStyle(.tertiary)
-            Text(value ?? "–").font(.system(size: 14, weight: .medium, design: .rounded))
+            Text(value ?? "–").font(.system(size: 14, weight: .medium, design: .rounded)).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func photo(_ ph: AircraftPhoto) -> some View {
-        AsyncImage(url: ph.url) { phase in
-            switch phase {
-            case .success(let img): img.resizable().scaledToFill()
-            case .failure: EmptyView()
-            default: ProgressView().controlSize(.small)
-            }
-        }
-        .frame(maxWidth: .infinity).frame(height: 150)
-        .overlay(alignment: .bottomLeading) {
-            // Credit sits on the photo itself instead of taking a line of its own.
-            Group {
-                if let link = ph.link { Link("Photo: \(ph.credit)", destination: link) }
-                else { Text("Photo: \(ph.credit)") }
-            }
-            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.9))
-            .padding(.horizontal, 8).padding(.top, 14).padding(.bottom, 6)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-    }
-
     /// Distance left and a rough ETA from ground speed.
-    private var trip: String? {
-        guard let r = details?.route, let la = aircraft.lat, let lo = aircraft.lon else { return nil }
-        let total = Geo.distance(r.origin.latitude, r.origin.longitude, r.destination.latitude, r.destination.longitude)
-        guard total > 1 else { return nil }
+    private func trip(_ r: FlightRoute) -> String? {
+        guard let la = ac.lat, let lo = ac.lon else { return nil }
         let remaining = Geo.distance(la, lo, r.destination.latitude, r.destination.longitude)
         var text = "\(Int(remaining)) km to go"
-        if let g = aircraft.gs, g > 50 { text += " · ETA ~\(FollowModel.format(minutes: Int(remaining / (g * 1.852) * 60)))" }
-        return text
+        if let g = ac.gs, g > 50 { text += " · ETA ~\(FollowModel.format(minutes: Int(remaining / (g * 1.852) * 60)))" }
+        return (outOfRange ? "Out of range · " : "") + text
     }
 }
 
-/// Compact one-line stand-in for the followed flight when it is not in the nearby list.
+/// The followed flight when it is not in the nearby list. Same row as the list uses, plus an
+/// "Out of range" status line; a plain line only until the first position arrives.
 struct FollowStrip: View {
     @ObservedObject var follow: FollowModel
+    @ObservedObject var location: LocationService
+    let onOpen: (Sighting) -> Void
 
-    private var name: String {
-        if let r = follow.details?.route {
-            return "\(r.callsignIata ?? follow.callsign) · \(r.origin.code) → \(r.destination.code)"
-        }
-        return follow.callsign.isEmpty ? (follow.hex ?? "").uppercased() : follow.callsign
+    /// The followed aircraft as seen from the user's location, even when it is far away.
+    static func sighting(follow: FollowModel, location: LocationService) -> Sighting? {
+        guard let ac = follow.aircraft, let la = ac.lat, let lo = ac.lon else { return nil }
+        let me = location.coordinate
+        let d = Geo.distance(me.latitude, me.longitude, la, lo)
+        return Sighting(aircraft: ac, distanceKm: d,
+                        bearing: Geo.bearing(me.latitude, me.longitude, la, lo),
+                        elevation: Geo.elevation(distanceKm: d, altitudeMeters: (ac.altBaro ?? 0) * 0.3048))
     }
 
-    @State private var expanded = false
-    @State private var hovering = false
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        if let s = Self.sighting(follow: follow, location: location) {
+            Row(s: s, follow: follow, onOpen: { onOpen(s) }, outOfRange: true)
+        } else {
             HStack(spacing: 8) {
                 PinButton(following: true) { follow.unfollow() }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name).bold()
-                    Text(follow.status == .tracking ? "Out of range · " + follow.statusText : follow.statusText)
-                        .font(.callout).foregroundStyle(.secondary)
+                    Text(follow.callsign.isEmpty ? (follow.hex ?? "").uppercased() : follow.callsign)
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    Text(follow.statusText).font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
-                if follow.aircraft != nil {
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                }
             }
-            if expanded, let ac = follow.aircraft {
-                DetailView(aircraft: ac, details: follow.details)
-            }
-        }
-        .padding(.horizontal, 14).padding(.vertical, 11)
-        .card(highlight: true, hovering: hovering)
-        .pointerCursor(follow.aircraft != nil, refresh: expanded)
-        .onHover { hovering = $0 }
-        .onTapGesture {
-            if follow.aircraft != nil { withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() } }
+            .padding(.horizontal, 14).padding(.vertical, 11)
+            .card(highlight: true)
         }
     }
 }
@@ -494,7 +602,7 @@ struct SatRow: View {
             if let page = info.page {
                 Link("Source: Wikipedia", destination: page)
                     .font(.system(size: 11))
-                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                    .pointerCursor()
             }
         } else {
             ProgressView().controlSize(.small)
@@ -532,7 +640,7 @@ struct PassRow: View {
             .buttonStyle(.borderless)
             .disabled(past)
             .help(on ? "Reminder set for 5 minutes before. Click to cancel." : "Remind me 5 minutes before")
-            .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+            .pointerCursor()
         }.padding(.horizontal, 10).padding(.vertical, 6)
     }
 }
@@ -572,9 +680,7 @@ struct PinButton: View {
                 withAnimation(.easeOut(duration: 0.2)) { pulse = false }
             }
         }
-        .onHover { inside in
-            hovering = inside
-            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
-        }
+        .pointerCursor()
+        .onHover { hovering = $0 }
     }
 }
