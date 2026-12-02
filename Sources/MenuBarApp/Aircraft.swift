@@ -53,7 +53,7 @@ enum FlightPhase {
     }
     var label: String {
         switch self {
-        case .climbing: return "Climbing"
+        case .climbing: return "Ascending"
         case .cruising: return "Cruising"
         case .descending: return "Descending"
         }

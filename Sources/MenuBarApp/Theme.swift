@@ -28,6 +28,16 @@ enum Theme {
     static let progress = LinearGradient(colors: [greenLow, greenHigh], startPoint: .leading, endPoint: .trailing)
 }
 
+extension Aircraft {
+    /// Status colour: green while cruising, amber while changing altitude, grey on the ground.
+    var statusColor: Color {
+        if onGround { return Color.secondary }
+        return phase == .cruising ? Theme.green : Theme.amber
+    }
+
+    var statusLabel: String { onGround ? "On the ground" : phase.label }
+}
+
 extension FlightPhase {
     /// Phase is told by the icon shape alone; colour is reserved for the followed flight.
     var tint: Color { .secondary }

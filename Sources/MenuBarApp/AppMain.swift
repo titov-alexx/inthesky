@@ -131,6 +131,7 @@ struct ContentView: View {
                     ("Space", "moon.stars", Theme.violet),
                 ])
                 .padding(.horizontal, 14)
+                .padding(.top, 6)
             }
             if tab == 1 {
                 SpaceView(model: satellites, location: location, reminders: reminders)
@@ -247,7 +248,11 @@ struct Row: View {
                     HStack(spacing: 6) {
                         Image(systemName: s.aircraft.phase.symbol)
                             .font(.system(size: 14)).foregroundStyle(s.aircraft.phase.tint)
-                            .help(s.aircraft.phase.label)
+                            .overlay(alignment: .bottomTrailing) {
+                                Circle().fill(s.aircraft.statusColor).frame(width: 7, height: 7).offset(x: 3, y: 3)
+                            }
+                            .padding(.trailing, 2)
+                            .help(s.aircraft.statusLabel)
                         if let r = route {
                             Text("\(r.origin.code) → \(r.destination.code)")
                                 .font(.system(size: 17, weight: .semibold, design: .rounded))
@@ -357,6 +362,11 @@ struct AircraftDetailScreen: View {
                 Text(route.map { "\($0.origin.code) → \($0.destination.code)" } ?? callsignText)
                     .font(.system(size: 24, weight: .semibold, design: .rounded))
             }
+            HStack(spacing: 6) {
+                Circle().fill(ac.statusColor).frame(width: 8, height: 8)
+                Text(ac.statusLabel).font(.callout.weight(.medium))
+            }
+            .padding(.top, 2)
             HStack(spacing: 8) {
                 if route != nil { Text(callsignText) }
                 if let reg = ac.registration { Text(reg) }
@@ -501,7 +511,7 @@ struct SpaceView: View {
                         }
                     }
                 }
-                Text("Visible passes · next 7 days (Starlink trains: 3 days)").font(.callout).foregroundStyle(.secondary).padding(10)
+                Text("Visible passes · next 7 days").font(.callout).foregroundStyle(.secondary).padding(10)
                 if model.loading && model.passes.isEmpty {
                     HStack { ProgressView().controlSize(.small); Text("Calculating passes…").font(.callout) }.padding(10)
                 } else if let e = model.error, model.passes.isEmpty {
