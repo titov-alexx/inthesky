@@ -1,6 +1,8 @@
 <div align="center">
 
-# ✈️ In The Sky
+<img src="Resources/Assets.xcassets/AppIcon.appiconset/icon_512x512@2x.png" width="140" alt="In The Sky app icon">
+
+# In The Sky
 
 **See what's flying over your head, right from the macOS menu bar.**
 
@@ -59,13 +61,43 @@ Needs macOS 13 or newer (Apple silicon or Intel).
 
 You need Xcode and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
+Install XcodeGen:
+
 ```bash
 brew install xcodegen
+```
+
+Clone the repo:
+
+```bash
 git clone https://github.com/titov-alexx/inthesky.git
+```
+
+```bash
 cd inthesky
-echo "APP_CONTACT=https://github.com/your-name/your-repo" > .env   # optional, see Configuration
-scripts/generate.sh                                               # generates the Xcode project
+```
+
+Optional: set your Planespotters contact (see [Configuration](#configuration)):
+
+```bash
+echo "APP_CONTACT=https://github.com/your-name/your-repo" > .env
+```
+
+Generate the Xcode project:
+
+```bash
+scripts/generate.sh
+```
+
+Build:
+
+```bash
 xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
+```
+
+Run:
+
+```bash
 open build/Build/Products/Debug/InTheSky.app
 ```
 
@@ -102,9 +134,16 @@ You need a **Developer ID Application** certificate and notarytool credentials s
 xcrun notarytool store-credentials "inthesky-notary" --apple-id YOUR_APPLE_ID --team-id YOUR_TEAM_ID
 ```
 
+Universal build, sign, notarize, staple, and a dmg in `dist/`:
+
 ```bash
-TEAM_ID=YOUR_TEAM_ID scripts/release.sh   # universal build, sign, notarize, staple, dmg in dist/
-scripts/release.sh --unsigned             # unsigned dmg, for testing only
+TEAM_ID=YOUR_TEAM_ID scripts/release.sh
+```
+
+Unsigned dmg, for testing only:
+
+```bash
+scripts/release.sh --unsigned
 ```
 
 Bump `MARKETING_VERSION` in `project.yml` first, then attach `dist/InTheSky-<version>.dmg` to a GitHub Release. Never commit binaries.
