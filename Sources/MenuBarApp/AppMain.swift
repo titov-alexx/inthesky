@@ -148,7 +148,7 @@ struct ContentView: View {
             } else if sky.sightings.isEmpty {
                 VStack(spacing: 16) {
                     RadarView()
-                    Text("Scanning the sky above you…").font(.headline)
+                    Text("Scanning the sky…").font(.headline)
                     Text(sky.updated == nil ? "Looking for aircraft nearby" : "No aircraft in range right now. Checking again every few seconds.")
                         .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 }
