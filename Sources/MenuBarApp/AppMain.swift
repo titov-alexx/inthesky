@@ -14,9 +14,9 @@ struct AppMain: App {
         MenuBarExtra {
             ContentView(sky: sky, location: location, follow: follow, satellites: satellites, reminders: reminders)
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 0) {
                 Image(systemName: follow.hex != nil ? (follow.aircraft?.phase ?? .cruising).symbol : "airplane")
-                if let t = follow.labelText { Text(t) }
+                if let t = follow.labelText { Text("\u{2002}" + t) }   // en space: the menu bar ignores HStack spacing
             }
         }
         .menuBarExtraStyle(.window)

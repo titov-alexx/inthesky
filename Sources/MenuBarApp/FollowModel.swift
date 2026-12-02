@@ -116,11 +116,14 @@ final class FollowModel: ObservableObject {
     static func format(minutes m: Int) -> String { m >= 60 ? "\(m / 60)h \(m % 60)m" : "\(m)m" }
 
     /// Text shown next to the plane icon in the menu bar. Nil when not following.
+    /// Route ("LHR → TLV") when known, otherwise the callsign.
     var labelText: String? {
         guard hex != nil else { return nil }
-        let name = details?.route?.callsignIata ?? (callsign.isEmpty ? hex!.uppercased() : callsign)
+        let name: String
+        if let r = details?.route { name = "\(r.origin.code) → \(r.destination.code)" }
+        else { name = callsign.isEmpty ? hex!.uppercased() : callsign }
         switch status {
-        case .landed: return "\(name) landed"
+        case .landed: return "\(name) · landed"
         case .lost: return "\(name) · no signal"
         case .onGround: return "\(name) · on ground"
         case .tracking:
