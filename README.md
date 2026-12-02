@@ -43,7 +43,7 @@
 
 ### 🔒 Privacy
 
-No account, no API keys, no analytics. Your location comes from macOS (or a city you pick) and is only sent to the aircraft APIs below to look up traffic near you.
+No account, no API keys, no analytics. Your location comes from macOS (or a city you pick). It goes to the aircraft APIs below to look up traffic near you, and to Apple's geocoder to show your city's name.
 
 ---
 

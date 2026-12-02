@@ -5,18 +5,18 @@ struct LocationSetupView: View {
     @ObservedObject var location: LocationService
     var onDone: (() -> Void)?        // non-nil when opened voluntarily (shows Cancel)
 
+    @StateObject private var completer = PlaceCompleter()
     @State private var query = ""
-    @State private var results: [Place] = []
-    @State private var searching = false
-    @State private var searched = false
+    @State private var resolving = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(spacing: 8) {
                 Image(systemName: location.isDenied ? "location.slash.fill" : "location.fill")
                     .font(.system(size: 30)).foregroundStyle(.secondary)
-                Text(title).font(.headline)
+                Text(title).font(.headline).fixedSize(horizontal: false, vertical: true)
                 Text(message).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)       // wrap over as many lines as needed
             }
             .frame(maxWidth: .infinity).padding(.top, 8)
 
@@ -27,24 +27,25 @@ struct LocationSetupView: View {
 
             Divider()
             Text("Or set a place manually").font(.callout).foregroundStyle(.secondary)
-            HStack {
-                TextField("City or address", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .onSubmit { Task { await runSearch() } }
-                Button("Search") { Task { await runSearch() } }
-                    .disabled(query.trimmingCharacters(in: .whitespaces).count < 2 || searching)
-            }
-            if searching { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
-            ForEach(results) { p in
-                Button {
-                    location.setManual(p); onDone?()
-                } label: {
-                    Label(p.name, systemImage: "mappin.and.ellipse").frame(maxWidth: .infinity, alignment: .leading)
+            TextField("City or address", text: $query)
+                .textFieldStyle(.roundedBorder)
+                .onChange(of: query) { completer.update($0) }
+                .onSubmit { if let first = completer.suggestions.first { pick(first) } }
+            ForEach(completer.suggestions) { sug in
+                Button { pick(sug) } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "mappin.and.ellipse").foregroundStyle(.secondary)
+                        Text(sug.title)
+                        if !sug.subtitle.isEmpty { Text(sug.subtitle).foregroundStyle(.secondary) }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).padding(.vertical, 2)
                 .pointerCursor()
             }
-            if searched && results.isEmpty && !searching {
+            if resolving { ProgressView().controlSize(.small).frame(maxWidth: .infinity) }
+            if completer.noMatches && query.trimmingCharacters(in: .whitespaces).count >= 2 {
                 Text("No places found. Try a different spelling.").font(.callout).foregroundStyle(.secondary)
             }
 
@@ -58,10 +59,9 @@ struct LocationSetupView: View {
                     if let onDone { Button("Cancel", action: onDone) }
                 }.font(.callout)
             }
-            Spacer(minLength: 0)
         }
         .padding(16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private var title: String {
@@ -86,9 +86,17 @@ struct LocationSetupView: View {
         return m
     }
 
-    private func runSearch() async {
-        searching = true; searched = false
-        results = await location.search(query)
-        searching = false; searched = true
+    private func pick(_ sug: PlaceCompleter.Suggestion) {
+        guard !resolving else { return }
+        resolving = true
+        Task {
+            let place = await completer.resolve(sug)
+            resolving = false
+            if let place {
+                location.setManual(place)
+                completer.clear(); query = ""
+                onDone?()
+            }
+        }
     }
 }
