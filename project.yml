@@ -1,0 +1,40 @@
+name: OverflyMac
+packages:
+  SatelliteKit:
+    url: https://github.com/gavineadie/SatelliteKit
+    from: 2.1.0
+options:
+  bundleIdPrefix: com.personal
+  deploymentTarget:
+    macOS: "13.0"
+targets:
+  OverflyMac:
+    type: application
+    platform: macOS
+    sources: [Sources/OverflyMac]
+    configFiles:
+      Debug: Resources/Base.xcconfig
+      Release: Resources/Base.xcconfig
+    info:
+      path: Resources/Info.plist
+      properties:
+        CFBundleName: $(PRODUCT_NAME)
+        CFBundleDisplayName: Overfly
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.travel
+        NSLocationUsageDescription: Overfly uses your location to show aircraft above you.
+        NSLocationWhenInUseUsageDescription: Overfly uses your location to show aircraft above you.
+        PlanespottersContact: $(OVERFLY_CONTACT)
+    dependencies:
+      - package: SatelliteKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.personal.overfly-mac
+        CODE_SIGN_ENTITLEMENTS: Resources/OverflyMac.entitlements
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"

@@ -1,0 +1,3 @@
+// Copy to Local.xcconfig (git-ignored) and set a contact: an email address or a project URL.
+// Note: xcconfig treats "//" as a comment, so for a URL write it as https:/$()/example.com/overfly
+OVERFLY_CONTACT = you@example.com

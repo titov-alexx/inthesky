@@ -1,0 +1,4 @@
+// Contact sent to Planespotters in the User-Agent (they require one). Empty = Planespotters is skipped.
+// Put your real value in Resources/Local.xcconfig (git-ignored), not here.
+OVERFLY_CONTACT =
+#include? "Local.xcconfig"
