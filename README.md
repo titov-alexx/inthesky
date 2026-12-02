@@ -4,7 +4,7 @@
 
 **See what's flying over your head, right from the macOS menu bar.**
 
-Live aircraft, the ISS, Satellites and Starlink trains, with look-direction hints and pass reminders.
+Live aircraft, the ISS, satellites and Starlink trains, with look-direction hints and pass reminders.
 
 [![Platform](https://img.shields.io/badge/macOS-13%2B-black?logo=apple)](#requirements)
 [![Swift](https://img.shields.io/badge/Swift-5.9%2B-orange?logo=swift)](#build-from-source)
