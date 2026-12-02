@@ -19,12 +19,12 @@ UNSIGNED=0
 
 APP_NAME="$(sed -n 's/^APP_NAME *= *//p' Resources/Base.xcconfig | head -1 | xargs)"   # single source: Resources/Base.xcconfig
 SCHEME="MenuBarApp"
-SLUG="${APP_NAME// /}"                    # file-name-friendly: no spaces
+SLUG="$(sed -n 's/^PRODUCT_FILE *= *//p' Resources/Base.xcconfig | head -1 | xargs)"   # file name of the app and dmg, no spaces
 NOTARY_PROFILE="${NOTARY_PROFILE:-inthesky-notary}"
 VERSION="$(grep -E '^\s*MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')"
 BUILD_DIR="build/release"
 DIST="dist"
-APP="$BUILD_DIR/Build/Products/Release/$APP_NAME.app"
+APP="$BUILD_DIR/Build/Products/Release/$SLUG.app"
 DMG="$DIST/$SLUG-$VERSION.dmg"
 
 if [[ $UNSIGNED -eq 0 ]]; then
@@ -52,7 +52,7 @@ if [[ -z "${RESUME_SUBMISSION:-}" ]]; then
       CODE_SIGN_INJECT_BASE_ENTITLEMENTS=NO build | tail -3   # no get-task-allow: notarization rejects it
   fi
 
-  echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$APP_NAME")"
+  echo "==> Architectures: $(lipo -archs "$APP/Contents/MacOS/$SLUG")"
   codesign --verify --deep --strict --verbose=1 "$APP"
 fi
 
@@ -63,7 +63,7 @@ if [[ $UNSIGNED -eq 0 ]]; then
     SUB="$RESUME_SUBMISSION"
     xcrun notarytool wait "$SUB" --keychain-profile "$NOTARY_PROFILE"
   else
-    ZIP="$BUILD_DIR/$APP_NAME.zip"
+    ZIP="$BUILD_DIR/$SLUG.zip"
     ditto -c -k --keepParent "$APP" "$ZIP"
     SUB="$(xcrun notarytool submit "$ZIP" --keychain-profile "$NOTARY_PROFILE" --wait | tee /dev/stderr | sed -n 's/^  id: //p' | head -1)"
   fi

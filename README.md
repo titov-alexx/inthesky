@@ -75,7 +75,7 @@ git clone https://github.com/titov-alexx/inthesky.git
 cd inthesky
 scripts/generate.sh             # generates MenuBarApp.xcodeproj from project.yml
 xcodebuild -project MenuBarApp.xcodeproj -scheme MenuBarApp -derivedDataPath build build
-open "build/Build/Products/Debug/In The Sky.app"
+open build/Build/Products/Debug/InTheSky.app
 ```
 
 You can also run `open MenuBarApp.xcodeproj` and press Run.
@@ -109,7 +109,7 @@ The value ends up in `Info.plist` as `PlanespottersContact` and is sent as `InTh
 
 #### Name and bundle ID
 
-Also change the identity of your build in [`Resources/Base.xcconfig`](Resources/Base.xcconfig): `APP_NAME` and `BUNDLE_ID`. These are the only places the display name and bundle ID are defined.
+Also change the identity of your build in [`Resources/Base.xcconfig`](Resources/Base.xcconfig): `APP_NAME` (shown to people), `PRODUCT_FILE` (file name of the `.app` and `.dmg`, no spaces) and `BUNDLE_ID`. These are the only places they are defined.
 
 The data APIs are free and volunteer-run, so please be gentle: keep the polling intervals as they are and keep the descriptive User-Agent.
 

@@ -1,4 +1,6 @@
 // ===== The app's identity: change the name here and nowhere else =====
-// Spaces are fine: they show in the menu, the .app name and permission prompts. The .dmg and User-Agent use the name without spaces.
+// APP_NAME is what people see (menu, permission prompts). PRODUCT_FILE is the file name of the .app, .dmg and
+// User-Agent, so keep it free of spaces.
 APP_NAME = In The Sky
+PRODUCT_FILE = InTheSky
 BUNDLE_ID = io.github.titov-alexx.inthesky
