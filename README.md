@@ -18,7 +18,7 @@
 
 ### ✈️ Aircraft
 
-- **Live traffic** above you from [adsb.lol](https://adsb.lol), refreshed every 8 s while the popover is open.
+- **Live traffic** above you from [adsb.fi](https://adsb.fi) (with [adsb.lol](https://adsb.lol) as a fallback), refreshed every 8 s while the popover is open.
 - **Where to look**: distance, bearing and elevation angle, e.g. *"look NE, 34° up"*.
 - **Flight details**: route, airline, aircraft type, operator, progress and a rough ETA (straight-line distance and ground speed, so approximate). Click a row to expand it.
 - **Photos** of the actual airframe from Planespotters, with fallbacks.
@@ -84,7 +84,7 @@ The data APIs are free and volunteer-run, so please keep the polling intervals a
 
 | What | Source |
 | --- | --- |
-| Live aircraft | [adsb.lol](https://adsb.lol) |
+| Live aircraft | [adsb.fi](https://adsb.fi) open data, fallback [adsb.lol](https://adsb.lol) |
 | Routes and aircraft types | [adsbdb.com](https://www.adsbdb.com) |
 | Aircraft photos | [Planespotters.net](https://www.planespotters.net) (fallback: adsbdb / airport-data.com) |
 | Satellite orbits (TLEs) | [CelesTrak](https://celestrak.org) |
@@ -92,7 +92,7 @@ The data APIs are free and volunteer-run, so please keep the polling intervals a
 
 ## License
 
-[MIT](LICENSE) © Oleksii Titov. The data providers above have their own terms of use. Inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269).
+[MIT](LICENSE) © Oleksii Titov. The data providers above have their own terms of use, for example adsb.fi data is for personal, non-commercial use only. Inspired by the iOS app [Overfly](https://apps.apple.com/us/app/overfly/id6825359269).
 
 ## Release
 

@@ -14,7 +14,7 @@ final class FollowModel: ObservableObject {
 
     private var task: Task<Void, Never>?
     private var misses = 0
-    private let provider = ADSBLolProvider()
+    private let provider = ADSBProvider.standard
     private let hexKey = "followedHex", callsignKey = "followedCallsign"
 
     init() {
@@ -51,7 +51,7 @@ final class FollowModel: ObservableObject {
         task = Task { [weak self] in
             while !Task.isCancelled {
                 await self?.poll()
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
     }

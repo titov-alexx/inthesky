@@ -6,7 +6,7 @@ final class SkyModel: ObservableObject {
     @Published var error: String?
     @Published var updated: Date?
 
-    private let provider: AircraftProvider = ADSBLolProvider()
+    private let provider: AircraftProvider = ADSBProvider.standard
     private var task: Task<Void, Never>?
     private var locationProvider: (() -> (Double, Double)?)?
 
