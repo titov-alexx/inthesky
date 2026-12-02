@@ -14,13 +14,9 @@
 
 <br><br>
 
-<!-- <picture> follows the visitor's system colour scheme. The link opens the full-size image. -->
-<a href="https://raw.githubusercontent.com/titov-alexx/inthesky/main/assets/hero-light.jpg">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/hero-dark.jpg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/hero-light.jpg">
-  <img src="assets/hero-light.jpg" alt="In The Sky: the list of flights above you, a flight's details and the Space tab">
-</picture>
+<!-- The link opens the full-size image. -->
+<a href="https://raw.githubusercontent.com/titov-alexx/inthesky/main/assets/hero-dark.jpg">
+  <img src="assets/hero-dark.jpg" alt="In The Sky: the list of flights above you, a flight's details and the Space tab">
 </a>
 
 </div>
