@@ -327,8 +327,8 @@ struct AircraftDetailScreen: View {
                 routeBlock
                 progressBlock
                 HStack(spacing: 0) {
-                    stat("Speed", ac.gs.map { "\(Int($0)) kt" })
-                    stat("Altitude", ac.altBaro.map { "\(Int($0).formatted()) ft" } ?? (ac.onGround ? "Ground" : nil))
+                    stat("Speed", ac.gs.map { "\(Int(($0 * 1.852).rounded())) km/h" })
+                    stat("Altitude", ac.altBaro.map { "\(Int(($0 * 0.3048).rounded())) m" } ?? (ac.onGround ? "Ground" : nil))
                     stat("Heading", ac.track.map { "\(Int($0))°" })
                     stat("From you", s.elevation < 0 ? "\(s.compass) · low" : "\(s.compass) · \(Int(s.elevation))° up")
                 }
