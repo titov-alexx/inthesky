@@ -169,7 +169,7 @@ struct Row: View {
                     Text(follow.statusText).font(.callout).foregroundStyle(.secondary)
                 }
             }
-            if expanded { DetailView(s: s, details: details) }
+            if expanded { DetailView(aircraft: s.aircraft, details: details) }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
         .background(expanded ? Color.accentColor.opacity(0.14)
@@ -191,7 +191,7 @@ struct Row: View {
 }
 
 struct DetailView: View {
-    let s: Sighting
+    let aircraft: Aircraft
     let details: FlightDetails?
 
     var body: some View {
@@ -237,8 +237,8 @@ struct DetailView: View {
                             .font(.subheadline).foregroundStyle(.secondary)
                     }
                 }
-                if let g = s.aircraft.gs {
-                    Text("Speed \(Int(g)) kt · heading \(Int(s.aircraft.track ?? 0))°")
+                if let g = aircraft.gs {
+                    Text("Speed \(Int(g)) kt · heading \(Int(aircraft.track ?? 0))°")
                         .font(.subheadline).foregroundStyle(.secondary)
                 }
             }
@@ -247,13 +247,13 @@ struct DetailView: View {
 
     /// Straight-line progress origin → destination and a rough ETA from ground speed.
     private func progress(_ r: FlightRoute) -> (fraction: Double, text: String)? {
-        guard let la = s.aircraft.lat, let lo = s.aircraft.lon else { return nil }
+        guard let la = aircraft.lat, let lo = aircraft.lon else { return nil }
         let total = Geo.distance(r.origin.latitude, r.origin.longitude, r.destination.latitude, r.destination.longitude)
         let remaining = Geo.distance(la, lo, r.destination.latitude, r.destination.longitude)
         guard total > 1 else { return nil }
         let frac = min(1, max(0, 1 - remaining / total))
         var text = "\(Int(remaining)) km to go"
-        if let g = s.aircraft.gs, g > 50 {
+        if let g = aircraft.gs, g > 50 {
             let mins = Int(remaining / (g * 1.852) * 60)
             text += " · ETA ~\(mins / 60)h \(mins % 60)m"
         }
@@ -272,18 +272,38 @@ struct FollowStrip: View {
         return follow.callsign.isEmpty ? (follow.hex ?? "").uppercased() : follow.callsign
     }
 
+    @State private var expanded = false
+    @State private var hovering = false
+
     var body: some View {
-        HStack(spacing: 8) {
-            PinButton(following: true) { follow.unfollow() }
-            VStack(alignment: .leading, spacing: 2) {
-                Text(name).bold()
-                Text(follow.status == .tracking ? "Out of your sky · " + follow.statusText : follow.statusText)
-                    .font(.callout).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                PinButton(following: true) { follow.unfollow() }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(name).bold()
+                    Text(follow.status == .tracking ? "Out of your sky · " + follow.statusText : follow.statusText)
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if follow.aircraft != nil {
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                }
             }
-            Spacer()
+            if expanded, let ac = follow.aircraft {
+                DetailView(aircraft: ac, details: follow.details)
+            }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(Color.accentColor.opacity(0.08))
+        .background(Color.accentColor.opacity(expanded ? 0.14 : (hovering ? 0.12 : 0.08)))
+        .contentShape(Rectangle())
+        .onHover { inside in
+            hovering = inside
+            if follow.aircraft != nil { if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+        }
+        .onTapGesture {
+            if follow.aircraft != nil { withAnimation(.easeInOut(duration: 0.15)) { expanded.toggle() } }
+        }
     }
 }
 
