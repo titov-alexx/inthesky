@@ -5,6 +5,7 @@ struct Target: Identifiable, Sendable {
     let id: Int          // NORAD catalog number
     let name: String
     let symbol: String
+    var wiki: String? = nil      // Wikipedia page title, for the photo and description
 }
 
 struct SatState {
@@ -35,9 +36,9 @@ struct Pass: Identifiable, Sendable {
 @MainActor
 final class SatelliteModel: ObservableObject {
     nonisolated static let targets = [
-        Target(id: 25544, name: "ISS", symbol: "custom.satellite"),
-        Target(id: 48274, name: "Tiangong", symbol: "dot.radiowaves.left.and.right"),
-        Target(id: 20580, name: "Hubble", symbol: "scope"),
+        Target(id: 25544, name: "ISS", symbol: "custom.satellite", wiki: "International_Space_Station"),
+        Target(id: 48274, name: "Tiangong", symbol: "dot.radiowaves.left.and.right", wiki: "Tiangong_space_station"),
+        Target(id: 20580, name: "Hubble", symbol: "scope", wiki: "Hubble_Space_Telescope"),
     ]
 
     @Published var passes: [Pass] = []

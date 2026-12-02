@@ -38,8 +38,29 @@ struct ContentView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("Overhead").font(.headline)
+                Text("In The Sky").font(.system(.headline, design: .rounded))
+                if tab == 0, !sky.sightings.isEmpty, !needsSetup {
+                    HStack(spacing: 5) {
+                        LiveDot()
+                        Text(min(sky.sightings.count, 30) == 1 ? "1 flight" : "\(min(sky.sightings.count, 30)) flights").font(.callout).foregroundStyle(.secondary)
+                    }
+                    .padding(.leading, 6)
+                }
                 Spacer()
+                if tab == 0, !needsSetup {
+                    Menu {
+                        Picker("Scan radius", selection: $sky.radiusKm) {
+                            ForEach(SkyModel.radiusOptions, id: \.self) { Text("\($0) km").tag($0) }
+                        }.pickerStyle(.inline)
+                    } label: {
+                        Label("\(sky.radiusKm) km", systemImage: "scope").font(.callout)
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .foregroundStyle(.secondary)
+                    .help("Scan radius around your location")
+                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                    .padding(.trailing, 6)
+                }
                 Button {
                     changingLocation = true
                 } label: {
@@ -55,19 +76,18 @@ struct ContentView: View {
                 LocationSetupView(location: location,
                                   onDone: location.hasLocation ? { changingLocation = false } : nil)
             } else {
-            Picker("", selection: $tab) {
-                Label("Aircraft", systemImage: "airplane").tag(0)
-                Label("Space", systemImage: "moon.stars").tag(1)
-            }
-            .pickerStyle(.segmented).labelsHidden().padding(.horizontal, 10).padding(.bottom, 8)
-            Divider()
+            TabPicker(selection: $tab, items: [
+                ("Aircraft", "airplane", Theme.green),
+                ("Space", "moon.stars", Theme.violet),
+            ])
+            .padding(.horizontal, 10).padding(.bottom, 8)
             if tab == 1 {
                 SpaceView(model: satellites, location: location, reminders: reminders)
             } else {
             // The followed flight is marked in its row. Only when it is not among the nearby
             // aircraft (out of range, landed, no signal) does a compact strip keep it visible.
             if follow.hex != nil, !sky.sightings.prefix(30).contains(where: { follow.isFollowing($0.aircraft) }) {
-                FollowStrip(follow: follow); Divider()
+                FollowStrip(follow: follow).padding(.horizontal, 10).padding(.bottom, 4)
             }
             if let e = sky.error {
                 Text(e).foregroundStyle(.red).padding(10)
@@ -82,13 +102,16 @@ struct ContentView: View {
             } else {
                 ScrollViewReader { proxy in
                     FittingScroll {
-                        VStack(spacing: 0) {
-                            ForEach(sky.sightings.prefix(30)) { s in
+                        VStack(spacing: 6) {
+                            // The followed flight always sits on top.
+                            let visible = Array(sky.sightings.prefix(30))
+                            let ordered = visible.filter { follow.isFollowing($0.aircraft) } + visible.filter { !follow.isFollowing($0.aircraft) }
+                            ForEach(ordered) { s in
                                 Row(s: s, follow: follow,
                                     expanded: expandedID == s.id,
                                     onToggle: {
                                         let opening = expandedID != s.id
-                                        withAnimation(.easeInOut(duration: 0.15)) { expandedID = opening ? s.id : nil }
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { expandedID = opening ? s.id : nil }
                                         if opening {
                                             // After the previous card collapses, bring the new one into view.
                                             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
@@ -97,9 +120,10 @@ struct ContentView: View {
                                         }
                                     })
                                     .id(s.id)
-                                Divider()
                             }
                         }
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: follow.hex)
                     }
                 }
             }
@@ -151,26 +175,32 @@ struct Row: View {
 
     private var progress: Double? { isFollowed ? follow.progress : route?.progress(for: s.aircraft) }
 
+    private var callsignText: String { s.aircraft.callsign.isEmpty ? s.aircraft.hex.uppercased() : s.aircraft.callsign }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Image(systemName: s.aircraft.phase.symbol)
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .font(.system(size: 14)).foregroundStyle(s.aircraft.phase.tint)
                             .help(s.aircraft.phase.label)
-                        Text(s.aircraft.callsign.isEmpty ? s.aircraft.hex.uppercased() : s.aircraft.callsign)
-                            .font(.system(size: 15, design: .monospaced)).bold()
+                        if let r = route {
+                            Text("\(r.origin.code) → \(r.destination.code)")
+                                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        } else {
+                            Text(callsignText).font(.system(size: 17, weight: .semibold, design: .rounded))
+                        }
                         PinButton(following: isFollowed) {
                             if isFollowed { follow.unfollow() }
                             else { follow.follow(s.aircraft, details: details) }
                         }
                     }
-                    if let r = route {
-                        Text("\(r.origin.code) → \(r.destination.code)").font(.callout).bold()
-                    } else if let reg = s.aircraft.registration {
-                        Text(reg).font(.callout).foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        if route != nil { Text(callsignText).font(.system(size: 12, design: .monospaced)) }
+                        if let reg = s.aircraft.registration { Text(reg).font(.system(size: 12, design: .monospaced)) }
                     }
+                    .foregroundStyle(.secondary)
                 }
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
@@ -182,24 +212,15 @@ struct Row: View {
                     }
                     .font(.callout).foregroundStyle(.secondary)
                 }
-                Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
-                    .padding(.top, 4)
             }
             if !expanded {
-                if let p = progress { ProgressView(value: p).controlSize(.small) }
+                if let p = progress { FlightProgress(value: p, accent: isFollowed).padding(.top, 2) }
                 if isFollowed { Text(follow.statusText).font(.callout).foregroundStyle(.secondary) }
             }
             if expanded { DetailView(aircraft: s.aircraft, details: details) }
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(expanded ? Color.accentColor.opacity(0.14)
-                             : isFollowed ? Color.accentColor.opacity(0.07)
-                             : (hovering ? Color.primary.opacity(0.06) : Color.clear))
-        .overlay(alignment: .leading) {
-            if expanded { Rectangle().fill(Color.accentColor).frame(width: 3) }
-        }
-        .contentShape(Rectangle())
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .card(highlight: isFollowed, hovering: hovering || expanded)
         .onHover { inside in
             hovering = inside
             if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
@@ -226,69 +247,75 @@ struct DetailView: View {
     let details: FlightDetails?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 10) {
             if details == nil {
                 ProgressView().controlSize(.small)
             } else {
+                if let ph = details?.photo { photo(ph) }
                 if let r = details?.route {
-                    Text("\(r.airline?.name ?? "Unknown airline")" + (r.callsignIata.map { " · \($0)" } ?? ""))
-                        .font(.callout).bold()
-                    Text("\(r.origin.municipality ?? r.origin.code) → \(r.destination.municipality ?? r.destination.code)")
-                        .font(.callout)
-                    if let p = progress(r) {
-                        ProgressView(value: p.fraction)
-                        Text(p.text).font(.subheadline).foregroundStyle(.secondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(r.airline?.name ?? "Unknown airline")" + (r.callsignIata.map { " · \($0)" } ?? ""))
+                            .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        Text("\(r.origin.municipality ?? r.origin.code) → \(r.destination.municipality ?? r.destination.code)")
+                            .font(.callout).foregroundStyle(.secondary)
                     }
                 } else {
                     Text("No route data for this callsign").font(.callout).foregroundStyle(.secondary)
                 }
-                if let ph = details?.photo {
-                    AsyncImage(url: ph.url) { phase in
-                        switch phase {
-                        case .success(let img): img.resizable().scaledToFill()
-                        case .failure: EmptyView()
-                        default: ProgressView().controlSize(.small)
-                        }
-                    }
-                    .frame(maxWidth: .infinity).frame(height: 150)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-                    if let link = ph.link {
-                        Link("Photo: \(ph.credit)", destination: link)
-                            .font(.system(size: 11))
-                            .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
-                    } else {
-                        Text("Photo: \(ph.credit)").font(.system(size: 11)).foregroundStyle(.secondary)
-                    }
+                HStack(spacing: 0) {
+                    stat("Speed", aircraft.gs.map { "\(Int($0)) kt" })
+                    stat("Altitude", aircraft.altBaro.map { "\(Int($0).formatted()) ft" } ?? (aircraft.onGround ? "Ground" : nil))
+                    stat("Heading", aircraft.track.map { "\(Int($0))°" })
                 }
-                if let i = details?.info {
-                    Text([i.manufacturer, i.type].compactMap { $0 }.joined(separator: " "))
-                        .font(.callout)
-                    if let o = i.registeredOwner {
-                        Text("Operated by \(o)" + (i.registeredOwnerCountryName.map { " (\($0))" } ?? ""))
-                            .font(.subheadline).foregroundStyle(.secondary)
-                    }
-                }
-                if let g = aircraft.gs {
-                    Text("Speed \(Int(g)) kt · heading \(Int(aircraft.track ?? 0))°")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                if let t = trip { Text(t).font(.callout).foregroundStyle(.secondary) }
+                if let o = details?.info?.registeredOwner {
+                    Text("Operated by \(o)" + (details?.info?.registeredOwnerCountryName.map { " (\($0))" } ?? ""))
+                        .font(.callout).foregroundStyle(.tertiary)
                 }
             }
         }
     }
 
-    /// Straight-line progress origin → destination and a rough ETA from ground speed.
-    private func progress(_ r: FlightRoute) -> (fraction: Double, text: String)? {
-        guard let la = aircraft.lat, let lo = aircraft.lon else { return nil }
-        let total = Geo.distance(r.origin.latitude, r.origin.longitude, r.destination.latitude, r.destination.longitude)
-        let remaining = Geo.distance(la, lo, r.destination.latitude, r.destination.longitude)
-        guard total > 1 else { return nil }
-        let frac = min(1, max(0, 1 - remaining / total))
-        var text = "\(Int(remaining)) km to go"
-        if let g = aircraft.gs, g > 50 {
-            let mins = Int(remaining / (g * 1.852) * 60)
-            text += " · ETA ~\(mins / 60)h \(mins % 60)m"
+    private func stat(_ title: String, _ value: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title.uppercased()).font(.system(size: 10, weight: .medium)).tracking(0.6).foregroundStyle(.tertiary)
+            Text(value ?? "–").font(.system(size: 14, weight: .medium, design: .rounded))
         }
-        return (frac, text)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func photo(_ ph: AircraftPhoto) -> some View {
+        AsyncImage(url: ph.url) { phase in
+            switch phase {
+            case .success(let img): img.resizable().scaledToFill()
+            case .failure: EmptyView()
+            default: ProgressView().controlSize(.small)
+            }
+        }
+        .frame(maxWidth: .infinity).frame(height: 150)
+        .overlay(alignment: .bottomLeading) {
+            // Credit sits on the photo itself instead of taking a line of its own.
+            Group {
+                if let link = ph.link { Link("Photo: \(ph.credit)", destination: link) }
+                else { Text("Photo: \(ph.credit)") }
+            }
+            .font(.system(size: 10)).foregroundStyle(.white.opacity(0.9))
+            .padding(.horizontal, 8).padding(.top, 14).padding(.bottom, 6)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .top, endPoint: .bottom))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    /// Distance left and a rough ETA from ground speed.
+    private var trip: String? {
+        guard let r = details?.route, let la = aircraft.lat, let lo = aircraft.lon else { return nil }
+        let total = Geo.distance(r.origin.latitude, r.origin.longitude, r.destination.latitude, r.destination.longitude)
+        guard total > 1 else { return nil }
+        let remaining = Geo.distance(la, lo, r.destination.latitude, r.destination.longitude)
+        var text = "\(Int(remaining)) km to go"
+        if let g = aircraft.gs, g > 50 { text += " · ETA ~\(FollowModel.format(minutes: Int(remaining / (g * 1.852) * 60)))" }
+        return text
     }
 }
 
@@ -312,7 +339,7 @@ struct FollowStrip: View {
                 PinButton(following: true) { follow.unfollow() }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).bold()
-                    Text(follow.status == .tracking ? "Out of your sky · " + follow.statusText : follow.statusText)
+                    Text(follow.status == .tracking ? "Out of range · " + follow.statusText : follow.statusText)
                         .font(.callout).foregroundStyle(.secondary)
                 }
                 Spacer()
@@ -325,9 +352,8 @@ struct FollowStrip: View {
                 DetailView(aircraft: ac, details: follow.details)
             }
         }
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .background(Color.accentColor.opacity(expanded ? 0.14 : (hovering ? 0.12 : 0.08)))
-        .contentShape(Rectangle())
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .card(highlight: true, hovering: hovering)
         .onHover { inside in
             hovering = inside
             if follow.aircraft != nil { if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
@@ -351,19 +377,18 @@ struct SpaceView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Right now").font(.callout).foregroundStyle(.secondary).padding(10)
                 TimelineView(.periodic(from: .now, by: 2)) { ctx in
-                    VStack(spacing: 0) {
+                    VStack(spacing: 6) {
                         ForEach(SatelliteModel.targets) { t in
                             SatRow(target: t, state: model.state(t, lat: lat, lon: lon, at: ctx.date))
-                            Divider()
                         }
                         // Starlink trains only show up here while they are above the horizon.
                         ForEach(model.trains) { t in
                             if let st = model.state(t, lat: lat, lon: lon, at: ctx.date), st.aboveHorizon {
                                 SatRow(target: t, state: st)
-                                Divider()
                             }
                         }
                     }
+                    .padding(.horizontal, 10)
                 }
                 Text("Visible passes · next 7 days (Starlink trains: 3 days)").font(.callout).foregroundStyle(.secondary).padding(10)
                 if model.loading && model.passes.isEmpty {
@@ -403,31 +428,80 @@ private func compass(_ az: Double) -> String {
 struct SatRow: View {
     let target: Target
     let state: SatState?
+    @State private var expanded = false
+    @State private var hovering = false
+    @State private var info: SpaceInfo?
 
     var body: some View {
-        HStack {
-            TargetIcon(symbol: target.symbol).frame(width: 24)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(target.name).bold()
-                if let s = state {
-                    Text("\(Int(s.altitudeKm)) km · \(String(format: "%.1f", s.speedKmS)) km/s")
-                        .font(.callout).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                TargetIcon(symbol: target.symbol).frame(width: 24)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(target.name).font(.system(size: 15, weight: .semibold, design: .rounded))
+                    if let s = state {
+                        Text("\(Int(s.altitudeKm)) km · \(String(format: "%.1f", s.speedKmS)) km/s")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
                 }
-            }
-            Spacer()
-            if let s = state {
-                if s.aboveHorizon {
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text("Look \(s.compass), \(Int(s.elevation))° up").font(.callout).bold()
-                        Text(s.sunlit ? "In sunlight" : "In Earth's shadow").font(.subheadline).foregroundStyle(.secondary)
+                Spacer()
+                if let s = state {
+                    if s.aboveHorizon {
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text("Look \(s.compass), \(Int(s.elevation))° up").font(.callout).bold()
+                            Text(s.sunlit ? "In sunlight" : "In Earth's shadow").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    } else {
+                        Text("Below horizon").font(.callout).foregroundStyle(.secondary)
                     }
                 } else {
-                    Text("Below horizon").font(.callout).foregroundStyle(.secondary)
+                    ProgressView().controlSize(.small)
                 }
-            } else {
-                ProgressView().controlSize(.small)
+                if target.wiki != nil {
+                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                }
             }
-        }.padding(.horizontal, 10).padding(.vertical, 6)
+            if expanded { details }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 10)
+        .card(hovering: hovering || expanded)
+        .onHover { inside in
+            guard target.wiki != nil else { return }
+            hovering = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .onTapGesture {
+            guard target.wiki != nil else { return }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { expanded.toggle() }
+        }
+        .task(id: expanded) {
+            guard expanded, info == nil, let w = target.wiki else { return }
+            info = await Task { await SpaceInfoService.shared.info(for: w) }.value
+        }
+    }
+
+    @ViewBuilder private var details: some View {
+        if let info {
+            if let url = info.image {
+                AsyncImage(url: url) { phase in
+                    switch phase {
+                    case .success(let img): img.resizable().scaledToFill()
+                    case .failure: EmptyView()
+                    default: ProgressView().controlSize(.small)
+                    }
+                }
+                .frame(maxWidth: .infinity).frame(height: 150)
+                .clipShape(RoundedRectangle(cornerRadius: 8))
+            }
+            if let t = info.text { Text(t).font(.callout).foregroundStyle(.secondary).lineLimit(5) }
+            if let page = info.page {
+                Link("Source: Wikipedia", destination: page)
+                    .font(.system(size: 11))
+                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+            }
+        } else {
+            ProgressView().controlSize(.small)
+        }
     }
 }
 
@@ -456,13 +530,23 @@ struct PassRow: View {
                 Task { await reminders.toggle(pass) }
             } label: {
                 Image(systemName: on ? "bell.fill" : "bell")
-                    .foregroundStyle(on ? Color.accentColor : .secondary)
+                    .foregroundStyle(on ? Color.primary : .secondary)
             }
             .buttonStyle(.borderless)
             .disabled(past)
             .help(on ? "Reminder set for 5 minutes before. Click to cancel." : "Remind me 5 minutes before")
             .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
         }.padding(.horizontal, 10).padding(.vertical, 6)
+    }
+}
+
+/// Small pulsing green dot: data is live.
+struct LiveDot: View {
+    @State private var on = false
+    var body: some View {
+        Circle().fill(Theme.green).frame(width: 6, height: 6)
+            .opacity(on ? 0.35 : 1)
+            .task { withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { on = true } }
     }
 }
 
@@ -477,7 +561,7 @@ struct PinButton: View {
         Button(action: action) {
             Image(systemName: following ? "pin.fill" : "pin")
                 .font(.system(size: 12))
-                .foregroundStyle(following ? Color.accentColor : (hovering ? Color.primary : Color.secondary.opacity(0.6)))
+                .foregroundStyle(following ? Theme.green : (hovering ? Color.primary : Color.secondary.opacity(0.6)))
                 .opacity(following && pulse ? 0.4 : 1)   // slow pulse = live
                 .padding(4)
                 .contentShape(Rectangle())

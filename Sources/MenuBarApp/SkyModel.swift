@@ -5,6 +5,14 @@ final class SkyModel: ObservableObject {
     @Published var sightings: [Sighting] = []
     @Published var error: String?
     @Published var updated: Date?
+    /// Scan radius around the user, in km. Options are in `SkyModel.radiusOptions`.
+    @Published var radiusKm: Int = {
+        let v = UserDefaults.standard.integer(forKey: "radiusKm")
+        return SkyModel.radiusOptions.contains(v) ? v : 50
+    }() {
+        didSet { UserDefaults.standard.set(radiusKm, forKey: "radiusKm"); reset() }
+    }
+    static let radiusOptions = [25, 50, 100, 200]
 
     private let provider: AircraftProvider = ADSBProvider.standard
     private var task: Task<Void, Never>?
@@ -32,7 +40,7 @@ final class SkyModel: ObservableObject {
 
     func refresh(_ loc: (Double, Double)) async {
         do {
-            let list = try await provider.aircraft(near: loc.0, lon: loc.1, radiusNM: 25)
+            let list = try await provider.aircraft(near: loc.0, lon: loc.1, radiusNM: Int((Double(radiusKm) / 1.852).rounded(.up)))
             sightings = list.compactMap { ac -> Sighting? in
                 guard let la = ac.lat, let lo = ac.lon, !ac.onGround else { return nil }
                 let d = Geo.distance(loc.0, loc.1, la, lo)
