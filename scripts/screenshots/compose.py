@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds assets/hero-dark.jpg and assets/hero-light.jpg: three popover screenshots cut out of
-their desktop and placed side by side on a calm background (the README picks one by colour scheme).
+"""Builds assets/hero-dark.jpg: three popover screenshots cut out of their desktop and placed
+side by side on a calm dark background.
 
 Usage: python3 scripts/screenshots/compose.py [output-dir]
 
@@ -27,16 +27,10 @@ GAP = 44               # space between popovers (1x pixels)
 MARGIN_X, MARGIN_Y = 110, 90
 SCALE = 2              # render at 2x so the banner stays sharp on Retina screens
 
-THEMES = {
-    "dark": dict(
-        corner_a=(62, 70, 88), corner_b=(15, 18, 24),            # slate, lighter top-left to deep bottom-right
-        glow=(120, 140, 175), glow_alpha=0.22,
-        rings=(255, 255, 255, 14), shadow=(0, 0, 0, 175), edge=(255, 255, 255, 46)),
-    "light": dict(
-        corner_a=(244, 246, 249), corner_b=(206, 213, 224),
-        glow=(255, 255, 255), glow_alpha=0.65,
-        rings=(40, 55, 80, 16), shadow=(20, 32, 56, 120), edge=(255, 255, 255, 60)),
-}
+THEME = dict(
+    corner_a=(62, 70, 88), corner_b=(15, 18, 24),            # slate, lighter top-left to deep bottom-right
+    glow=(120, 140, 175), glow_alpha=0.22,
+    rings=(255, 255, 255, 14), shadow=(0, 0, 0, 175), edge=(255, 255, 255, 46))
 
 
 def popover_box(img):
@@ -82,7 +76,7 @@ def rings(size, center, radii, color, width):
     return layer
 
 
-def build(cards, name, t):
+def build(cards, t=THEME):
     gap, mx, my = GAP * SCALE, MARGIN_X * SCALE, MARGIN_Y * SCALE
     width = mx * 2 + sum(c.width for c in cards) + gap * (len(cards) - 1)
     height = my * 2 + max(c.height for c in cards)
@@ -103,7 +97,7 @@ def build(cards, name, t):
         canvas = Image.alpha_composite(canvas, edge)
         x += c.width + gap
 
-    path = os.path.join(OUT_DIR, f"hero-{name}.jpg")
+    path = os.path.join(OUT_DIR, "hero-dark.jpg")
     os.makedirs(OUT_DIR, exist_ok=True)
     canvas.convert("RGB").save(path, quality=92, optimize=True, progressive=True)
     print(f"wrote {os.path.normpath(path)} ({width}x{height})")
@@ -115,8 +109,7 @@ def main():
         src = Image.open(os.path.join(RAW, name)).convert("RGB")
         img = src.crop(card_box(src))
         cards.append(rounded(img.resize((img.width * SCALE, img.height * SCALE), Image.LANCZOS), RADIUS * SCALE))
-    for name, t in THEMES.items():
-        build(cards, name, t)
+    build(cards)
 
 
 main()
