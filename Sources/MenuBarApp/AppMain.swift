@@ -80,14 +80,14 @@ struct ContentView: View {
                 ("Aircraft", "airplane", Theme.green),
                 ("Space", "moon.stars", Theme.violet),
             ])
-            .padding(.horizontal, 10).padding(.bottom, 8)
+            .padding(.horizontal, 14)
             if tab == 1 {
                 SpaceView(model: satellites, location: location, reminders: reminders)
             } else {
             // The followed flight is marked in its row. Only when it is not among the nearby
             // aircraft (out of range, landed, no signal) does a compact strip keep it visible.
             if follow.hex != nil, !sky.sightings.prefix(30).contains(where: { follow.isFollowing($0.aircraft) }) {
-                FollowStrip(follow: follow).padding(.horizontal, 10).padding(.bottom, 4)
+                FollowStrip(follow: follow); Divider()
             }
             if let e = sky.error {
                 Text(e).foregroundStyle(.red).padding(10)
@@ -102,7 +102,7 @@ struct ContentView: View {
             } else {
                 ScrollViewReader { proxy in
                     FittingScroll {
-                        VStack(spacing: 6) {
+                        VStack(spacing: 0) {
                             // The followed flight always sits on top.
                             let visible = Array(sky.sightings.prefix(30))
                             let ordered = visible.filter { follow.isFollowing($0.aircraft) } + visible.filter { !follow.isFollowing($0.aircraft) }
@@ -120,9 +120,9 @@ struct ContentView: View {
                                         }
                                     })
                                     .id(s.id)
+                                Divider().opacity(0.5)
                             }
                         }
-                        .padding(.horizontal, 10).padding(.vertical, 4)
                         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: follow.hex)
                     }
                 }
@@ -212,6 +212,9 @@ struct Row: View {
                     }
                     .font(.callout).foregroundStyle(.secondary)
                 }
+                Image(systemName: expanded ? "chevron.up" : "chevron.down")
+                    .font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+                    .padding(.top, 5)
             }
             if !expanded {
                 if let p = progress { FlightProgress(value: p, accent: isFollowed).padding(.top, 2) }
@@ -219,7 +222,7 @@ struct Row: View {
             }
             if expanded { DetailView(aircraft: s.aircraft, details: details) }
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.horizontal, 14).padding(.vertical, 11)
         .card(highlight: isFollowed, hovering: hovering || expanded)
         .onHover { inside in
             hovering = inside
@@ -352,7 +355,7 @@ struct FollowStrip: View {
                 DetailView(aircraft: ac, details: follow.details)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.horizontal, 14).padding(.vertical, 11)
         .card(highlight: true, hovering: hovering)
         .onHover { inside in
             hovering = inside
@@ -377,18 +380,19 @@ struct SpaceView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Right now").font(.callout).foregroundStyle(.secondary).padding(10)
                 TimelineView(.periodic(from: .now, by: 2)) { ctx in
-                    VStack(spacing: 6) {
+                    VStack(spacing: 0) {
                         ForEach(SatelliteModel.targets) { t in
                             SatRow(target: t, state: model.state(t, lat: lat, lon: lon, at: ctx.date))
+                            Divider().opacity(0.5)
                         }
                         // Starlink trains only show up here while they are above the horizon.
                         ForEach(model.trains) { t in
                             if let st = model.state(t, lat: lat, lon: lon, at: ctx.date), st.aboveHorizon {
                                 SatRow(target: t, state: st)
+                                Divider().opacity(0.5)
                             }
                         }
                     }
-                    .padding(.horizontal, 10)
                 }
                 Text("Visible passes · next 7 days (Starlink trains: 3 days)").font(.callout).foregroundStyle(.secondary).padding(10)
                 if model.loading && model.passes.isEmpty {
@@ -463,7 +467,7 @@ struct SatRow: View {
             }
             if expanded { details }
         }
-        .padding(.horizontal, 12).padding(.vertical, 10)
+        .padding(.horizontal, 14).padding(.vertical, 11)
         .card(hovering: hovering || expanded)
         .onHover { inside in
             guard target.wiki != nil else { return }

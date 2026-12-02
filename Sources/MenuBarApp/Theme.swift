@@ -33,17 +33,15 @@ extension FlightPhase {
     var tint: Color { .secondary }
 }
 
-/// Rounded card with a hairline border. `highlight` turns it radar green (followed / open).
+/// Flat row background: no card, no border. Only a followed row is tinted; hover raises it slightly.
 struct CardStyle: ViewModifier {
-    var highlight = false      // followed flight: the only green card
-    var hovering = false       // hovered or open: slightly raised, still neutral
+    var highlight = false
+    var hovering = false
 
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
         content
-            .background(shape.fill(highlight ? Theme.green.opacity(0.07) : (hovering ? Theme.cardHover : Theme.cardFill)))
-            .overlay { if highlight { shape.strokeBorder(Theme.green.opacity(0.30), lineWidth: 1) } }
-            .contentShape(shape)
+            .background(highlight ? Theme.green.opacity(0.07) : (hovering ? Theme.cardFill : Color.clear))
+            .contentShape(Rectangle())
     }
 }
 
@@ -61,8 +59,8 @@ struct FlightProgress: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.10))
-                Capsule().fill(accent ? AnyShapeStyle(Theme.progress) : AnyShapeStyle(Color.primary.opacity(0.40)))
+                Capsule().fill(Color.primary.opacity(0.16))
+                Capsule().fill(accent ? AnyShapeStyle(Theme.progress) : AnyShapeStyle(Color.primary.opacity(0.85)))
                     .frame(width: max(4, geo.size.width * value))
             }
         }
@@ -70,32 +68,34 @@ struct FlightProgress: View {
     }
 }
 
-/// Pill-style two-way switch with a sliding highlight.
+/// Flat text tabs with a sliding underline.
 struct TabPicker: View {
     @Binding var selection: Int
     let items: [(title: String, symbol: String, tint: Color)]
     @Namespace private var ns
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 0) {
             ForEach(items.indices, id: \.self) { i in
                 let on = selection == i
-                Label(items[i].title, systemImage: items[i].symbol)
-                    .font(.callout.weight(.medium))
-                    .foregroundStyle(on ? Color.primary : .secondary)
-                    .frame(maxWidth: .infinity).padding(.vertical, 5)
-                    .background {
+                VStack(spacing: 7) {
+                    Label(items[i].title, systemImage: items[i].symbol)
+                        .font(.callout.weight(.medium))
+                        .foregroundStyle(on ? Color.primary : .secondary)
+                    ZStack {
+                        Rectangle().fill(Color.clear).frame(height: 2)
                         if on {
-                            Capsule().fill(Color.primary.opacity(0.12))
-                                .matchedGeometryEffect(id: "pill", in: ns)
+                            Rectangle().fill(Color.primary).frame(height: 2)
+                                .matchedGeometryEffect(id: "underline", in: ns)
                         }
                     }
-                    .contentShape(Capsule())
-                    .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
-                    .onTapGesture { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selection = i } }
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onHover { inside in if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() } }
+                .onTapGesture { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { selection = i } }
             }
         }
-        .padding(2)
-        .background(Capsule().fill(Theme.cardFill))
+        .overlay(alignment: .bottom) { Rectangle().fill(Theme.hairline).frame(height: 1) }
     }
 }
