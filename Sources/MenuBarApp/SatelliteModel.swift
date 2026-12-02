@@ -35,7 +35,7 @@ struct Pass: Identifiable, Sendable {
 @MainActor
 final class SatelliteModel: ObservableObject {
     nonisolated static let targets = [
-        Target(id: 25544, name: "ISS", symbol: "building.2"),
+        Target(id: 25544, name: "ISS", symbol: "custom.satellite"),
         Target(id: 48274, name: "Tiangong", symbol: "dot.radiowaves.left.and.right"),
         Target(id: 20580, name: "Hubble", symbol: "scope"),
     ]

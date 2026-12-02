@@ -406,7 +406,7 @@ struct SatRow: View {
 
     var body: some View {
         HStack {
-            Image(systemName: target.symbol).frame(width: 24)
+            TargetIcon(symbol: target.symbol).frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(target.name).bold()
                 if let s = state {
@@ -439,7 +439,7 @@ struct PassRow: View {
 
     var body: some View {
         HStack {
-            Image(systemName: pass.target.symbol).frame(width: 24)
+            TargetIcon(symbol: pass.target.symbol).frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(pass.target.name).bold()
                 Text(pass.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
