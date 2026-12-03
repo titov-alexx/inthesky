@@ -13,10 +13,9 @@
 
 Live flights and satellites above you, in your macOS menu bar.
 
-<!-- The link opens the full-size image. -->
-<a href="https://raw.githubusercontent.com/titov-alexx/inthesky/main/assets/hero-dark.jpg">
-  <img src="assets/hero-dark.jpg" alt="In The Sky: the list of flights above you, a flight's details and the Space tab">
-</a>
+<p align="center">
+  <img src="assets/hero.gif" alt="The In The Sky plane and a green dot in the macOS menu bar">
+</p>
 
 ## Features
 
