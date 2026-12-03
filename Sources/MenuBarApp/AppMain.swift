@@ -709,7 +709,9 @@ struct PinButton: View {
     }
 }
 
-/// The menu bar draws a label as one template image, so the plane and the "flights around" dot are composed into one.
+/// The menu bar draws a label as one image, so the plane and the "flights around" dot are composed into one.
+/// Without the dot it stays a template (macOS colours it for any menu bar). With the dot it is a full-colour
+/// image so the dot can be green; the plane is then drawn in the menu bar's text colour, picked at draw time.
 enum MenuIcon {
     static func image(symbol: String, dot: Bool) -> NSImage {
         let config = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
@@ -718,14 +720,21 @@ enum MenuIcon {
         let d: CGFloat = 5, gap: CGFloat = 3
         let extra = dot ? d + gap : 0
         let img = NSImage(size: NSSize(width: glyph.size.width + extra, height: glyph.size.height), flipped: false) { rect in
+            let planeRect = NSRect(x: extra, y: 0, width: glyph.size.width, height: glyph.size.height)
             if dot {
-                NSColor.black.setFill()
+                NSColor(red: 0x2E / 255, green: 0xE5 / 255, blue: 0x6B / 255, alpha: 1).setFill()
                 NSBezierPath(ovalIn: NSRect(x: 0, y: (rect.height - d) / 2, width: d, height: d)).fill()
+                glyph.draw(in: planeRect)
+                let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+                (dark ? NSColor.white : NSColor.black).setFill()
+                planeRect.fill(using: .sourceAtop)
+            } else {
+                NSColor.black.setFill()
+                glyph.draw(in: planeRect)
             }
-            glyph.draw(in: NSRect(x: extra, y: 0, width: glyph.size.width, height: glyph.size.height))
             return true
         }
-        img.isTemplate = true
+        img.isTemplate = !dot
         return img
     }
 }
